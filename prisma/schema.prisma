@@ -73,6 +73,9 @@ enum ActivityAction {
   CATEGORY_CREATED
   CATEGORY_UPDATED
   CATEGORY_DELETED
+  USER_ROLE_CHANGED
+  USER_BANNED
+  USER_UNBANNED
 }
 
 enum ActivityEntityType {
@@ -83,6 +86,7 @@ enum ActivityEntityType {
   REVIEW
   CONTACT_MESSAGE
   CATEGORY
+  USER
 }
 
 model Activity {

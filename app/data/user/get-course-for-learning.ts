@@ -91,7 +91,11 @@ export async function getCourseForLearning({
 
   // Archiving only removes a course from the catalog. Learners who already
   // enrolled keep access; the enrollment check below covers everyone else.
-  if (!course || course.status === "DRAFT") {
+  // Admins can also open drafts, to check them before publishing.
+  if (
+    !course ||
+    (course.status === "DRAFT" && session.user.role !== "admin")
+  ) {
     notFound();
   }
 

@@ -21,6 +21,7 @@ import {
 import { useTransition } from "react";
 import { tryCatch } from "@/lib/try-catch";
 import { useConfetti } from "@/hooks/use-confetti";
+import { useUnsavedWarning } from "@/hooks/use-unsaved-warning";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { tApiResponse } from "@/types/api";
@@ -42,7 +43,8 @@ export type CourseFormProps = {
   pendingLabel?: string;
   successVerb?: string;
   successDescription?: string;
-  redirectTo?: string;
+  /** Where to go after saving. Null stays on the page. */
+  redirectTo?: string | null;
   onSubmitted?: () => void;
   formId?: string;
   showReset?: boolean;
@@ -87,6 +89,9 @@ export function CourseForm({
     },
   });
 
+  const { isDirty } = form.formState;
+  useUnsavedWarning(isDirty);
+
   const onSubmit = (data: CourseSchemaType) => {
     startTransition(async () => {
       const { data: result, error } = await tryCatch(submitAction(data));
@@ -103,9 +108,13 @@ export function CourseForm({
         if (fireConfetti) {
           triggerConfetti();
         }
+        // What was just saved is the new starting point.
+        form.reset(data);
         onSubmitted?.();
         if (redirectTo) {
           router.push(redirectTo);
+        } else {
+          router.refresh();
         }
       } else if (result?.status === "error") {
         toast.error(result.message);
@@ -149,6 +158,9 @@ export function CourseForm({
               Reset
             </Button>
           )}
+          {isDirty ? (
+            <p className="text-sm text-muted-foreground">Unsaved changes</p>
+          ) : null}
           <Button type="submit" form={formId} disabled={isPending}>
             {isPending ? pendingLabel : submitLabel}
           </Button>

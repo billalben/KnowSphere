@@ -340,6 +340,7 @@ export function ActivityRow({
           <TooltipTrigger
             render={
               <time
+                suppressHydrationWarning
                 dateTime={activity.createdAt.toISOString()}
                 className="text-muted-foreground shrink-0 cursor-default text-xs"
               />

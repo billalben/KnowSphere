@@ -83,6 +83,11 @@ const ENTITY_TABLE_FETCHERS: Record<ActivityEntityType, EntityIdFetcher> = {
       where: { id: { in: ids } },
       select: { id: true },
     }),
+  USER: (ids) =>
+    prisma.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true },
+    }),
 };
 
 async function computeLiveness(
@@ -110,6 +115,7 @@ function groupEntityIds(items: tActivityItem[]): EntityIdGroup[] {
     REVIEW: new Set(),
     CONTACT_MESSAGE: new Set(),
     CATEGORY: new Set(),
+    USER: new Set(),
   };
 
   for (const item of items) {

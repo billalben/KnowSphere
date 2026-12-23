@@ -28,6 +28,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { lessonSchema, type LessonSchemaType } from "@/lib/zod-schemas";
+import { useUnsavedWarning } from "@/hooks/use-unsaved-warning";
 import { tryCatch } from "@/lib/try-catch";
 
 import { updateLesson } from "../_actions/lesson";
@@ -55,6 +56,8 @@ export function LessonForm({ data, courseId, chapterId }: iAppProps) {
     },
   });
 
+  useUnsavedWarning(form.formState.isDirty);
+
   const onSubmit = (values: LessonSchemaType) => {
     startTransition(async () => {
       const { data: result, error } = await tryCatch(
@@ -70,7 +73,8 @@ export function LessonForm({ data, courseId, chapterId }: iAppProps) {
         toast.success("Lesson updated successfully!", {
           description: "Your lesson has been updated.",
         });
-        router.push(`/admin/courses/${courseId}/edit`);
+        form.reset(values);
+        router.push(`/admin/courses/${courseId}/edit?tab=structure`);
       } else if (result?.status === "error") {
         toast.error(result.message);
       }

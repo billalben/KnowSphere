@@ -18,9 +18,14 @@ import { toast } from "sonner";
 
 interface LoginFormProps {
   redirectTo?: string;
+  /** Set when GitHub sends someone back without signing them in. */
+  errorCode?: string;
 }
 
-export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
+export function LoginForm({
+  redirectTo = "/",
+  errorCode,
+}: LoginFormProps) {
   const router = useRouter();
 
   const [githubPending, startGitHubTransition] = useTransition();
@@ -32,6 +37,7 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
       await authClient.signIn.social({
         provider: "github",
         callbackURL: redirectTo,
+        errorCallbackURL: `/login?redirect=${encodeURIComponent(redirectTo)}`,
         fetchOptions: {
           onSuccess: () => {
             toast.success("Successfully logged in!");
@@ -80,6 +86,17 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
       </CardHeader>
 
       <CardContent>
+        {errorCode ? (
+          <p
+            role="alert"
+            className="mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
+            {/banned/i.test(errorCode)
+              ? "This account is suspended. Contact us if you think that's a mistake."
+              : "GitHub sign-in didn't work. Please try again."}
+          </p>
+        ) : null}
+
         <Button
           className="w-full"
           variant="outline"

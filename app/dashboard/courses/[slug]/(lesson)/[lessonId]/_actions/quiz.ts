@@ -52,9 +52,9 @@ export async function gradeQuizAnswerAction({
   if (!question) return null;
 
   const chapter = question.quiz.lesson.chapter;
-  if (chapter.course.status === "DRAFT") return null;
-
   if (session.user.role !== "admin") {
+    if (chapter.course.status === "DRAFT") return null;
+
     const enrollment = await prisma.enrollment.findUnique({
       where: {
         userId_courseId: {

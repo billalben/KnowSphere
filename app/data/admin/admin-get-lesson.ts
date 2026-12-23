@@ -21,6 +21,7 @@ export async function adminGetLesson({ id }: TAdminGetLessonProps) {
       description: true,
       id: true,
       position: true,
+      chapter: { select: { course: { select: { title: true } } } },
     },
   });
 

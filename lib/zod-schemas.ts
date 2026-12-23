@@ -18,7 +18,7 @@ export const courseSchema = z.object({
   title: z
     .string()
     .min(5, "Title must be at least 5 characters long")
-    .max(32, "Title must be at most 32 characters long"),
+    .max(80, "Title must be at most 80 characters long"),
   description: z
     .string()
     .max(2000, "Description must be at most 2000 characters long")
@@ -41,7 +41,7 @@ export const courseSchema = z.object({
   slug: z
     .string()
     .min(5, "Slug must be at least 5 characters long")
-    .max(50, "Slug must be at most 50 characters long"),
+    .max(80, "Slug must be at most 80 characters long"),
   categories: z
     .array(z.string().min(2).max(50))
     .max(
@@ -61,10 +61,7 @@ export const lessonSchema = z.object({
   courseId: z.cuid({ message: "Invalid course ID" }),
   chapterId: z.cuid({ message: "Invalid chapter ID" }),
 
-  description: z
-    .string()
-    .min(3, "Description must be at least 3 characters long")
-    .optional(),
+  description: z.string().optional(),
 
   videoKey: z.string().optional().nullable(),
 

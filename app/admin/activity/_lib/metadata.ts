@@ -50,7 +50,7 @@ export function entityHref(
     return `${prefix}/${item.entityId}/edit`;
   }
 
-  if (item.entityType === "REVIEW") {
+  if (item.entityType === "REVIEW" || item.entityType === "USER") {
     return `${prefix}/${item.entityId}`;
   }
 

@@ -9,6 +9,10 @@ import {
 import { XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import type {
+  ActivityAction,
+  ActivityEntityType,
+} from "@/lib/generated/prisma/enums";
 import {
   Select,
   SelectContent,
@@ -74,7 +78,12 @@ export function ActivityFilters({
           }
         >
           <SelectTrigger className="min-w-44">
-            <SelectValue />
+            <SelectValue>
+              {(value) =>
+                filterOptions.actors.find((actor) => actor.id === value)
+                  ?.name ?? "All admins"
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All admins</SelectItem>
@@ -93,7 +102,13 @@ export function ActivityFilters({
           }
         >
           <SelectTrigger className="min-w-44">
-            <SelectValue />
+            <SelectValue>
+              {(value) =>
+                value === "all"
+                  ? "All actions"
+                  : ACTIVITY_PRESENTATION[value as ActivityAction].label
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All actions</SelectItem>
@@ -112,13 +127,19 @@ export function ActivityFilters({
           }
         >
           <SelectTrigger className="min-w-44">
-            <SelectValue />
+            <SelectValue>
+              {(value) =>
+                value === "all"
+                  ? "All entities"
+                  : ENTITY_PRESENTATION[value as ActivityEntityType].label
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All entities</SelectItem>
             {filterOptions.entityTypes.map((type) => (
               <SelectItem key={type} value={type}>
-                {type.toLowerCase().replace(/_/g, " ")}
+                {ENTITY_PRESENTATION[type].label}
               </SelectItem>
             ))}
           </SelectContent>

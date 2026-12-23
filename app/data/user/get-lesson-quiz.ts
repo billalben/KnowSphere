@@ -43,7 +43,10 @@ export async function getLessonQuizForUser({
     },
   });
 
-  if (!lesson || lesson.chapter.course.status === "DRAFT") {
+  if (
+    !lesson ||
+    (lesson.chapter.course.status === "DRAFT" && session.user.role !== "admin")
+  ) {
     return null;
   }
 

@@ -1,129 +1,80 @@
 import Link from "next/link";
-import {
-  ChevronRightIcon,
-  ClockIcon,
-  DollarSignIcon,
-  GraduationCapIcon,
-} from "lucide-react";
+import { GraduationCapIcon } from "lucide-react";
 
+import type { tAnalytics } from "@/app/data/admin/admin-get-analytics";
 import { CourseImage } from "@/components/general/CourseImage";
+import { CourseStatusBadge } from "@/components/general/CourseStatusBadge";
 import { EmptyState } from "@/components/general/EmptyState";
-import { Badge } from "@/components/ui/badge";
+import { RelativeTime } from "@/components/general/RelativeTime";
 import { buttonVariants } from "@/components/ui/button";
-import { formatPrice } from "@/lib/format/price";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { tAnalyticsRecentCourse } from "@/app/data/admin/admin-get-analytics";
-import { formatDuration } from "@/lib/format/duration";
-import { formatEnumLabel } from "@/lib/format/enum-label";
 
 interface RecentCoursesProps {
-  courses: tAnalyticsRecentCourse[];
-}
-
-function formatRelative(date: Date): string {
-  const now = Date.now();
-  const then = date.getTime();
-  const diffMs = now - then;
-  const diffMin = Math.floor(diffMs / 60000);
-  if (diffMin < 1) return "just now";
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
-  const diffDay = Math.floor(diffHr / 24);
-  if (diffDay < 30) return `${diffDay}d ago`;
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
+  courses: tAnalytics["recentCourses"];
 }
 
 export function RecentCourses({ courses }: RecentCoursesProps) {
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
-        <div className="space-y-1">
-          <CardTitle>Recent courses</CardTitle>
-          <CardDescription>
-            The five most recently created courses.
-          </CardDescription>
-        </div>
-        <Link
-          href="/admin/courses"
-          className={buttonVariants({ variant: "outline", size: "sm" })}
-        >
-          View all
-          <ChevronRightIcon className="size-4" />
-        </Link>
+      <CardHeader>
+        <CardTitle>Newest courses</CardTitle>
+        <CardDescription>The last five you created</CardDescription>
+        <CardAction>
+          <Link
+            href="/admin/courses"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            View all
+          </Link>
+        </CardAction>
       </CardHeader>
       <CardContent>
         {courses.length === 0 ? (
           <EmptyState
             icon={GraduationCapIcon}
             title="No courses yet"
-            description="Create your first course to start tracking analytics."
+            description="Create your first course to get started."
             action={
               <Link
                 href="/admin/courses/new"
                 className={buttonVariants({ size: "sm" })}
               >
-                Create course
+                New course
               </Link>
             }
           />
         ) : (
-          <ul className="divide-y divide-border/60">
+          <ul className="space-y-3">
             {courses.map((course) => (
-              <li key={course.id}>
-                <Link
-                  href={`/admin/courses/${course.id}`}
-                  className="group flex items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-muted/50"
-                >
-                  <div className="relative size-12 shrink-0 overflow-hidden rounded-md bg-muted">
-                    <CourseImage
-                      imageUrl={course.imageUrl}
-                      alt={course.title}
-                      sizes="48px"
-                      compact
-                    />
-                  </div>
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <p className="line-clamp-1 text-sm font-medium leading-tight group-hover:underline underline-offset-4">
-                      {course.title}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                      <Badge variant="secondary" className="h-5 px-2 text-[10px]">
-                        {formatEnumLabel(course.status)}
-                      </Badge>
-                      <span className="inline-flex items-center gap-1">
-                        <GraduationCapIcon className="size-3" aria-hidden />
-                        {formatEnumLabel(course.level)}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <ClockIcon className="size-3" aria-hidden />
-                        {formatDuration(course.duration)}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <DollarSignIcon className="size-3" aria-hidden />
-                        {formatPrice(course.priceCents)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {formatRelative(course.createdAt)}
-                    </span>
-                    <ChevronRightIcon
-                      className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                      aria-hidden
-                    />
-                  </div>
-                </Link>
+              <li key={course.id} className="flex items-center gap-3">
+                <div className="relative h-9 w-14 shrink-0 overflow-hidden rounded-md bg-muted">
+                  <CourseImage
+                    imageUrl={course.imageUrl}
+                    alt={course.title}
+                    sizes="56px"
+                    compact
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/admin/courses/${course.id}/edit`}
+                    className="block truncate text-sm font-medium hover:underline"
+                  >
+                    {course.title}
+                  </Link>
+                  <RelativeTime
+                    date={course.createdAt}
+                    className="text-xs text-muted-foreground"
+                  />
+                </div>
+                <CourseStatusBadge status={course.status} />
               </li>
             ))}
           </ul>

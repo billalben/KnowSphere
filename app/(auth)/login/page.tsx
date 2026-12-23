@@ -5,11 +5,11 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 interface LoginPageProps {
-  searchParams: Promise<{ redirect?: string }>;
+  searchParams: Promise<{ redirect?: string; error?: string }>;
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const { redirect: rawRedirect } = await searchParams;
+  const { redirect: rawRedirect, error } = await searchParams;
   const redirectTo = safeRedirect(rawRedirect);
 
   const session = await auth.api.getSession({
@@ -20,5 +20,5 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     return redirect(redirectTo);
   }
 
-  return <LoginForm redirectTo={redirectTo} />;
+  return <LoginForm redirectTo={redirectTo} errorCode={error} />;
 }

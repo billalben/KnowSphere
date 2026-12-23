@@ -43,7 +43,7 @@ export function CourseContentFields({
               aria-invalid={fieldState.invalid}
             />
             <FieldDescription>
-              Enter a descriptive title for your course (5-32 characters)
+              Enter a descriptive title for your course (5-80 characters)
             </FieldDescription>
             {fieldState.invalid && (
               <FieldError errors={[fieldState.error]} />
@@ -139,8 +139,7 @@ export function CourseContentFields({
             <FieldLabel htmlFor="description">Description</FieldLabel>
             <RichTextEditor field={field} />
             <FieldDescription>
-              Detailed description of what students will learn (max 500
-              characters)
+              What learners will get out of this course
             </FieldDescription>
             {fieldState.invalid && (
               <FieldError errors={[fieldState.error]} />

@@ -8,7 +8,10 @@ export default async function NewCoursePage() {
 
   return (
     <>
-      <PageHeader backHref="/admin/courses" title="Create New Course" />
+      <PageHeader
+        parents={[{ label: "Courses", href: "/admin/courses" }]}
+        title="New course"
+      />
 
       <CourseForm
         submitAction={createCourse}

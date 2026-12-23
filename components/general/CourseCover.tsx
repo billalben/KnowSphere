@@ -63,13 +63,13 @@ export function CourseCover({
         <circle cx={cx} cy={cy} r={3} fill="white" fillOpacity={0.9} stroke="none" />
       </svg>
 
+      {/* Padding sits outside the clamped text, or a third line shows in it. */}
       {compact ? null : (
-        <span
-          aria-hidden
-          className="absolute inset-x-0 bottom-0 line-clamp-2 px-[6cqw] pb-[5cqw] text-[clamp(1rem,7cqw,2.75rem)] leading-tight font-bold tracking-tight text-balance text-white"
-        >
-          {title}
-        </span>
+        <div aria-hidden className="absolute inset-x-0 bottom-0 px-[6cqw] pb-[5cqw]">
+          <span className="line-clamp-2 text-[clamp(1rem,7cqw,2.75rem)] leading-tight font-bold tracking-tight text-balance text-white">
+            {title}
+          </span>
+        </div>
       )}
     </div>
   );

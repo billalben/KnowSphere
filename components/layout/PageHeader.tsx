@@ -1,25 +1,60 @@
-import { buttonVariants } from "@/components/ui/button";
-import { ArrowLeftIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
-type PageHeaderProps = {
-  backHref?: string;
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+
+interface PageHeaderProps {
   title: ReactNode;
-};
+  /** Pages above this one, outermost first. */
+  parents?: { label: string; href: string }[];
+  /** Name of this page in the breadcrumb, when the title isn't plain text. */
+  current?: string;
+  actions?: ReactNode;
+}
 
-export function PageHeader({ backHref, title }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  parents = [],
+  current,
+  actions,
+}: PageHeaderProps) {
   return (
-    <div className="mb-4 flex items-center gap-4">
-      {backHref && (
-        <Link
-          href={backHref}
-          className={buttonVariants({ variant: "outline", size: "icon" })}
-        >
-          <ArrowLeftIcon size={16} />
-        </Link>
-      )}
-      <h1 className="text-2xl font-bold">{title}</h1>
+    <div className="mb-4 space-y-2">
+      {parents.length > 0 ? (
+        <Breadcrumb>
+          <BreadcrumbList>
+            {parents.map((parent) => (
+              <Fragment key={parent.href}>
+                <BreadcrumbItem>
+                  <BreadcrumbLink render={<Link href={parent.href} />}>
+                    {parent.label}
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+              </Fragment>
+            ))}
+            <BreadcrumbItem>
+              <BreadcrumbPage>{current ?? title}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      ) : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold tracking-tight text-balance">
+          {title}
+        </h1>
+        {actions ? (
+          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        ) : null}
+      </div>
     </div>
   );
 }

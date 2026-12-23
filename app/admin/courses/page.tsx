@@ -1,27 +1,54 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
+import { PageHeader } from "@/components/layout/PageHeader";
 import { buttonVariants } from "@/components/ui/button";
-import Link from "next/link";
+import { formatEnumLabel } from "@/lib/format/enum-label";
+import { CourseStatus } from "@/lib/generated/prisma/enums";
+import type { SearchParams } from "@/lib/list-params";
 
-import { CoursesList } from "./_components/CoursesList";
-import { CoursesListSkeleton } from "./_components/CoursesListSkeleton";
+import { ListToolbar } from "../_components/ListToolbar";
+import { TableSkeleton } from "../_components/TableSkeleton";
 import { CleanupOrphansButton } from "./_components/CleanupOrphansButton";
+import { CoursesTable } from "./_components/CoursesTable";
 
-export default function CoursesPage() {
+export const metadata = { title: "Courses | KnowSphere Admin" };
+
+const FILTERS = [
+  {
+    name: "status",
+    label: "Filter by status",
+    allLabel: "Any status",
+    options: Object.values(CourseStatus).map((status) => ({
+      value: status,
+      label: formatEnumLabel(status),
+    })),
+  },
+];
+
+export default async function CoursesPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const params = await searchParams;
+
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Your Courses</h1>
-        <div className="flex items-center gap-2">
-          <CleanupOrphansButton />
-          <Link href="/admin/courses/new" className={buttonVariants()}>
-            Create New Course
-          </Link>
-        </div>
-      </div>
-
-      <Suspense fallback={<CoursesListSkeleton />}>
-        <CoursesList />
+      <PageHeader
+        title="Courses"
+        actions={
+          <>
+            <CleanupOrphansButton />
+            <Link href="/admin/courses/new" className={buttonVariants()}>
+              New course
+            </Link>
+          </>
+        }
+      />
+      <ListToolbar searchLabel="Search by title" filters={FILTERS} />
+      <Suspense fallback={<TableSkeleton />}>
+        <CoursesTable searchParams={params} />
       </Suspense>
     </>
   );

@@ -1,28 +1,43 @@
 import type { tAnalytics } from "@/app/data/admin/admin-get-analytics";
+import { PageHeader } from "@/components/layout/PageHeader";
 
-import { EnrollmentTrendChart } from "./EnrollmentTrendChart";
+import { RangePicker } from "./RangePicker";
 import { RecentCourses } from "./RecentCourses";
 import { StatsGrid } from "./StatsGrid";
+import { TopCourses } from "./TopCourses";
+import { TrendChart } from "./TrendChart";
 
 interface AnalyticsDashboardProps {
   data: tAnalytics;
 }
 
 export function AnalyticsDashboard({ data }: AnalyticsDashboardProps) {
+  const { range, metrics } = data;
+
   return (
     <div className="space-y-4">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Analytics</h1>
-        <p className="text-sm text-muted-foreground">
-          An overview of your platform&apos;s activity over the last 30 days.
-        </p>
+      <PageHeader title="Dashboard" actions={<RangePicker range={range} />} />
+
+      <StatsGrid range={range} totals={data.totals} metrics={metrics} />
+
+      {/* Two charts rather than two scales on one, which invites false comparisons. */}
+      <div className="grid gap-4 xl:grid-cols-2">
+        <TrendChart
+          title="Enrollments per day"
+          data={metrics.enrollments.daily}
+          unit="count"
+        />
+        <TrendChart
+          title="Revenue per day"
+          data={metrics.revenue.daily}
+          unit="cents"
+        />
       </div>
 
-      <StatsGrid data={data.stats} sparklines={data.sparklines} />
-
-      <EnrollmentTrendChart data={data.enrollmentTrend} />
-
-      <RecentCourses courses={data.recentCourses} />
+      <div className="grid gap-4 xl:grid-cols-2">
+        <TopCourses courses={data.topCourses} range={range} />
+        <RecentCourses courses={data.recentCourses} />
+      </div>
     </div>
   );
 }

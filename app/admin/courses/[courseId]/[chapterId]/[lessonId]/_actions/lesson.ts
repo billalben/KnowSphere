@@ -49,7 +49,7 @@ export async function updateLesson(lessonId: string, values: LessonSchemaType) {
       where: { id: lessonId },
       data: {
         title: validatedData.data.name,
-        description: validatedData.data.description ?? null,
+        description: validatedData.data.description || null,
         videoKey: validatedData.data.videoKey || null,
         isPreview: validatedData.data.isPreview,
       },

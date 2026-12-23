@@ -27,7 +27,10 @@ export default async function EditCategoryPage({ params }: { params: Params }) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <PageHeader backHref="/admin/categories" title="Edit Category" />
+      <PageHeader
+        parents={[{ label: "Categories", href: "/admin/categories" }]}
+        title={category.name}
+      />
 
       <div className="flex flex-1 justify-center">
         <Card className="w-full max-w-xl">

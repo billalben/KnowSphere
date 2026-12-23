@@ -1,116 +1,103 @@
 import "server-only";
 
+import type { AnalyticsRange } from "@/lib/analytics-range";
 import prisma from "@/lib/prisma";
 import { getDownloadUrls } from "@/lib/s3/get-download-url";
 import { requireAdmin } from "./require-admin";
 
-const DAYS = 30;
-
-export type tAnalyticsSparkPoint = {
+export type tAnalyticsPoint = {
+  /** YYYY-MM-DD, in UTC. */
   date: string;
   value: number;
 };
 
-export type tAnalyticsDailyPoint = {
-  date: string;
-  enrollments: number;
-  revenue: number;
+export type tAnalyticsMetric = {
+  current: number;
+  previous: number;
+  daily: tAnalyticsPoint[];
 };
 
-export type tAnalyticsRecentCourse = {
-  id: string;
-  title: string;
-  smallDesc: string;
-  imageUrl: string | null;
-  priceCents: number;
-  duration: number;
-  level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
-  slug: string;
-  status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
-  createdAt: Date;
-};
+type DayRow = { day: string; value: number };
+type EnrollmentDayRow = { day: string; enrollments: number; revenue: number };
 
-export type tAnalyticsStats = {
-  totalUsers: number;
-  totalCourses: number;
-  publishedCourses: number;
-  activeEnrollments: number;
-  pendingEnrollments: number;
-  contactMessages: number;
-  totalRevenueCents: number;
-  newUsersThisPeriod: number;
-  newCoursesThisPeriod: number;
-  newEnrollmentsThisPeriod: number;
-  newRevenueCentsThisPeriod: number;
-};
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
-export type tAnalytics = {
-  stats: tAnalyticsStats;
-  sparklines: {
-    users: tAnalyticsSparkPoint[];
-    courses: tAnalyticsSparkPoint[];
-    enrollments: tAnalyticsSparkPoint[];
-    revenue: tAnalyticsSparkPoint[];
-  };
-  enrollmentTrend: tAnalyticsDailyPoint[];
-  recentCourses: tAnalyticsRecentCourse[];
-};
-
-type DayCountRow = { day: Date; count: number };
-type DayEnrollmentRow = {
-  day: Date;
-  enrollments: number;
-  revenue: number;
-};
-
-function startOfDayUTC(d: Date): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+function isoDay(date: Date): string {
+  return date.toISOString().slice(0, 10);
 }
 
-function isoDay(d: Date): string {
-  return d.toISOString().slice(0, 10);
+/**
+ * Splits rows covering two back-to-back periods into the current period, with
+ * a point for every day, and the total of the one before it.
+ */
+function buildMetric(rows: DayRow[], days: string[]): tAnalyticsMetric {
+  const byDay = new Map(rows.map((row) => [row.day, row.value]));
+  const daily = days.map((date) => ({ date, value: byDay.get(date) ?? 0 }));
+  const current = daily.reduce((sum, point) => sum + point.value, 0);
+  const previous = rows
+    .filter((row) => row.day < days[0])
+    .reduce((sum, row) => sum + row.value, 0);
+
+  return { current, previous, daily };
 }
 
-function buildEmptyBuckets(days: number): Map<string, number> {
-  const buckets = new Map<string, number>();
-  const today = startOfDayUTC(new Date());
-  for (let i = days - 1; i >= 0; i--) {
-    const day = new Date(today);
-    day.setUTCDate(today.getUTCDate() - i);
-    buckets.set(isoDay(day), 0);
-  }
-  return buckets;
-}
-
-export async function adminGetAnalytics(): Promise<tAnalytics> {
+export async function adminGetAnalytics(range: AnalyticsRange) {
   await requireAdmin();
 
-  const today = startOfDayUTC(new Date());
-  const startDate = new Date(today);
-  startDate.setUTCDate(today.getUTCDate() - (DAYS - 1));
+  const today = new Date(`${isoDay(new Date())}T00:00:00.000Z`).getTime();
+  // Both periods include their first day; the current one ends today.
+  const start = new Date(today - (range - 1) * DAY_IN_MS);
+  const previousStart = new Date(start.getTime() - range * DAY_IN_MS);
+  const days = Array.from({ length: range }, (_, index) =>
+    isoDay(new Date(start.getTime() + index * DAY_IN_MS)),
+  );
 
   const [
     totalUsers,
-    totalCourses,
-    publishedCourses,
     activeEnrollments,
-    pendingEnrollments,
-    contactMessages,
     revenueAggregate,
+    totalCertificates,
+    userRows,
+    enrollmentRows,
+    certificateRows,
+    topRows,
     recentCourses,
-    userDayRows,
-    courseDayRows,
-    enrollmentDayRows,
   ] = await Promise.all([
     prisma.user.count(),
-    prisma.course.count(),
-    prisma.course.count({ where: { status: "PUBLISHED" } }),
     prisma.enrollment.count({ where: { status: "Active" } }),
-    prisma.enrollment.count({ where: { status: "Pending" } }),
-    prisma.contactMessage.count(),
     prisma.enrollment.aggregate({
       _sum: { amount: true },
       where: { status: "Active" },
+    }),
+    prisma.certificate.count(),
+    // Grouped per day in Postgres, so only a few rows travel per metric.
+    prisma.$queryRaw<DayRow[]>`
+      SELECT to_char("createdAt", 'YYYY-MM-DD') AS day, count(*)::int AS value
+      FROM "user"
+      WHERE "createdAt" >= ${previousStart}
+      GROUP BY 1
+    `,
+    prisma.$queryRaw<EnrollmentDayRow[]>`
+      SELECT to_char("createdAt", 'YYYY-MM-DD') AS day,
+             count(*)::int AS enrollments,
+             COALESCE(SUM(amount), 0)::int AS revenue
+      FROM "Enrollment"
+      WHERE "createdAt" >= ${previousStart} AND status = 'Active'
+      GROUP BY 1
+    `,
+    prisma.$queryRaw<DayRow[]>`
+      SELECT to_char("issuedAt", 'YYYY-MM-DD') AS day, count(*)::int AS value
+      FROM certificate
+      WHERE "issuedAt" >= ${previousStart}
+      GROUP BY 1
+    `,
+    prisma.enrollment.groupBy({
+      by: ["courseId"],
+      where: { status: "Active", createdAt: { gte: start } },
+      _count: { _all: true },
+      _sum: { amount: true },
+      orderBy: [{ _count: { courseId: "desc" } }, { courseId: "asc" }],
+      take: 5,
     }),
     prisma.course.findMany({
       take: 5,
@@ -118,135 +105,59 @@ export async function adminGetAnalytics(): Promise<tAnalytics> {
       select: {
         id: true,
         title: true,
-        smallDesc: true,
         fileKey: true,
-        priceCents: true,
-        duration: true,
-        level: true,
-        slug: true,
         status: true,
         createdAt: true,
       },
     }),
-    // Aggregate per day in Postgres so we only move ~30 rows per metric instead
-    // of every row created in the window.
-    prisma.$queryRaw<DayCountRow[]>`
-      SELECT date_trunc('day', "createdAt") AS day, count(*)::int AS count
-      FROM "user"
-      WHERE "createdAt" >= ${startDate}
-      GROUP BY 1
-      ORDER BY 1
-    `,
-    prisma.$queryRaw<DayCountRow[]>`
-      SELECT date_trunc('day', "createdAt") AS day, count(*)::int AS count
-      FROM "Course"
-      WHERE "createdAt" >= ${startDate}
-      GROUP BY 1
-      ORDER BY 1
-    `,
-    prisma.$queryRaw<DayEnrollmentRow[]>`
-      SELECT date_trunc('day', "createdAt") AS day,
-             count(*)::int AS enrollments,
-             COALESCE(SUM(CASE WHEN status = 'Active' THEN amount ELSE 0 END), 0)::int AS revenue
-      FROM "Enrollment"
-      WHERE "createdAt" >= ${startDate}
-      GROUP BY 1
-      ORDER BY 1
-    `,
   ]);
 
-  const userBuckets = buildEmptyBuckets(DAYS);
-  for (const row of userDayRows) {
-    userBuckets.set(isoDay(startOfDayUTC(row.day)), row.count);
-  }
-
-  const courseBuckets = buildEmptyBuckets(DAYS);
-  for (const row of courseDayRows) {
-    courseBuckets.set(isoDay(startOfDayUTC(row.day)), row.count);
-  }
-
-  const enrollmentBuckets = buildEmptyBuckets(DAYS);
-  const revenueBuckets = buildEmptyBuckets(DAYS);
-  const trendBuckets = new Map<string, tAnalyticsDailyPoint>();
-
-  for (let i = DAYS - 1; i >= 0; i--) {
-    const day = new Date(today);
-    day.setUTCDate(today.getUTCDate() - i);
-    trendBuckets.set(isoDay(day), {
-      date: isoDay(day),
-      enrollments: 0,
-      revenue: 0,
-    });
-  }
-
-  for (const row of enrollmentDayRows) {
-    const key = isoDay(startOfDayUTC(row.day));
-    enrollmentBuckets.set(key, row.enrollments);
-    revenueBuckets.set(key, row.revenue);
-
-    const trendPoint = trendBuckets.get(key);
-    if (trendPoint) {
-      trendPoint.enrollments += row.enrollments;
-      trendPoint.revenue += row.revenue;
-    }
-  }
-
-  const totalRevenueCents = revenueAggregate._sum.amount ?? 0;
-  const newUsersThisPeriod = userDayRows.reduce((acc, r) => acc + r.count, 0);
-  const newCoursesThisPeriod = courseDayRows.reduce(
-    (acc, r) => acc + r.count,
-    0,
-  );
-  const newEnrollmentsThisPeriod = enrollmentDayRows.reduce(
-    (acc, r) => acc + r.enrollments,
-    0,
-  );
-  const newRevenueCentsThisPeriod = enrollmentDayRows.reduce(
-    (acc, r) => acc + r.revenue,
-    0,
-  );
-
-  const sparkPointsFromBuckets = (
-    buckets: Map<string, number>,
-  ): tAnalyticsSparkPoint[] =>
-    Array.from(buckets.entries()).map(([date, value]) => ({ date, value }));
-
-  const recentImageUrls = await getDownloadUrls(
-    recentCourses.map((c) => c.fileKey),
-  );
+  const [topTitles, recentImageUrls] = await Promise.all([
+    prisma.course.findMany({
+      where: { id: { in: topRows.map((row) => row.courseId) } },
+      select: { id: true, title: true },
+    }),
+    getDownloadUrls(recentCourses.map((course) => course.fileKey)),
+  ]);
+  const titleById = new Map(topTitles.map(({ id, title }) => [id, title]));
 
   return {
-    stats: {
-      totalUsers,
-      totalCourses,
-      publishedCourses,
-      activeEnrollments,
-      pendingEnrollments,
-      contactMessages,
-      totalRevenueCents,
-      newUsersThisPeriod,
-      newCoursesThisPeriod,
-      newEnrollmentsThisPeriod,
-      newRevenueCentsThisPeriod,
+    range,
+    totals: {
+      users: totalUsers,
+      enrollments: activeEnrollments,
+      revenueCents: revenueAggregate._sum.amount ?? 0,
+      certificates: totalCertificates,
     },
-    sparklines: {
-      users: sparkPointsFromBuckets(userBuckets),
-      courses: sparkPointsFromBuckets(courseBuckets),
-      enrollments: sparkPointsFromBuckets(enrollmentBuckets),
-      revenue: sparkPointsFromBuckets(revenueBuckets),
+    metrics: {
+      users: buildMetric(userRows, days),
+      enrollments: buildMetric(
+        enrollmentRows.map(({ day, enrollments }) => ({
+          day,
+          value: enrollments,
+        })),
+        days,
+      ),
+      revenue: buildMetric(
+        enrollmentRows.map(({ day, revenue }) => ({ day, value: revenue })),
+        days,
+      ),
+      certificates: buildMetric(certificateRows, days),
     },
-    enrollmentTrend: Array.from(trendBuckets.values()),
-    recentCourses: recentCourses.map((c, i) => ({
-      id: c.id,
-      title: c.title,
-      smallDesc: c.smallDesc,
+    topCourses: topRows.map((row) => ({
+      id: row.courseId,
+      title: titleById.get(row.courseId) ?? "Deleted course",
+      enrollments: row._count._all,
+      revenueCents: row._sum.amount ?? 0,
+    })),
+    recentCourses: recentCourses.map((course, i) => ({
+      id: course.id,
+      title: course.title,
+      status: course.status,
+      createdAt: course.createdAt,
       imageUrl: recentImageUrls[i],
-      priceCents: c.priceCents,
-      duration: c.duration,
-      level: c.level,
-      slug: c.slug,
-      status: c.status,
-      createdAt: c.createdAt,
     })),
   };
 }
+
+export type tAnalytics = Awaited<ReturnType<typeof adminGetAnalytics>>;

@@ -14,6 +14,10 @@ import {
   StarIcon,
   StarOffIcon,
   TagIcon,
+  UserCheckIcon,
+  UserCogIcon,
+  UserIcon,
+  UserXIcon,
 } from "lucide-react";
 
 import type { ActivityAction, ActivityEntityType } from "@/lib/generated/prisma/client";
@@ -49,6 +53,10 @@ export const ACTIVITY_PRESENTATION: Record<ActivityAction, ActivityPresentation>
   CATEGORY_CREATED: { label: "created category", icon: FilePlusIcon, tone: "positive" },
   CATEGORY_UPDATED: { label: "updated category", icon: PencilIcon, tone: "neutral" },
   CATEGORY_DELETED: { label: "deleted category", icon: FileXIcon, tone: "destructive" },
+
+  USER_ROLE_CHANGED: { label: "changed the role of", icon: UserCogIcon, tone: "warning" },
+  USER_BANNED: { label: "banned user", icon: UserXIcon, tone: "destructive" },
+  USER_UNBANNED: { label: "lifted the ban on", icon: UserCheckIcon, tone: "positive" },
 };
 
 export const ENTITY_PRESENTATION: Record<ActivityEntityType, { label: string; icon: LucideIcon }> = {
@@ -59,6 +67,7 @@ export const ENTITY_PRESENTATION: Record<ActivityEntityType, { label: string; ic
   REVIEW: { label: "Review", icon: StarIcon },
   CONTACT_MESSAGE: { label: "Contact message", icon: MessageCircleXIcon },
   CATEGORY: { label: "Category", icon: TagIcon },
+  USER: { label: "User", icon: UserIcon },
 };
 
 export const ENTITY_HREF_PREFIX: Record<ActivityEntityType, string | null> = {
@@ -69,4 +78,5 @@ export const ENTITY_HREF_PREFIX: Record<ActivityEntityType, string | null> = {
   REVIEW: "/admin/reviews",
   CONTACT_MESSAGE: "/admin/contact-messages",
   CATEGORY: "/admin/categories",
+  USER: "/admin/users",
 };

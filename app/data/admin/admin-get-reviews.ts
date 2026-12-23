@@ -1,42 +1,53 @@
 import "server-only";
 
+import type { Prisma } from "@/lib/generated/prisma/client";
 import prisma from "@/lib/prisma";
 
 import { requireAdmin } from "./require-admin";
 
-export async function adminGetReviews() {
-  await requireAdmin();
+const PAGE_SIZE = 20;
 
-  const reviews = await prisma.courseReview.findMany({
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      rating: true,
-      comment: true,
-      isEdited: true,
-      createdAt: true,
-      updatedAt: true,
-      course: {
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-        },
-      },
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          image: true,
-        },
-      },
-    },
-  });
-
-  return reviews;
+interface ReviewQuery {
+  q?: string;
+  rating?: number;
+  page?: number;
 }
 
-export type tAdminReview = Awaited<
-  ReturnType<typeof adminGetReviews>
->[number];
+export async function adminGetReviews({ q, rating, page = 1 }: ReviewQuery) {
+  await requireAdmin();
+
+  const contains = { contains: q, mode: "insensitive" } as const;
+  const where: Prisma.CourseReviewWhereInput = {
+    ...(rating ? { rating } : {}),
+    ...(q
+      ? {
+          OR: [
+            { comment: contains },
+            { course: { title: contains } },
+            { user: { name: contains } },
+          ],
+        }
+      : {}),
+  };
+
+  const [total, items] = await Promise.all([
+    prisma.courseReview.count({ where }),
+    prisma.courseReview.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      select: {
+        id: true,
+        rating: true,
+        comment: true,
+        isEdited: true,
+        createdAt: true,
+        course: { select: { id: true, title: true } },
+        user: { select: { id: true, name: true, image: true } },
+      },
+    }),
+  ]);
+
+  return { items, total, page, pageSize: PAGE_SIZE };
+}

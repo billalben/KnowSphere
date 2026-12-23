@@ -6,6 +6,7 @@ import {
   PlusCircleIcon,
   StarIcon,
   TagIcon,
+  UsersIcon,
 } from "lucide-react";
 
 import type { SidebarNav } from "@/components/layout/nav";
@@ -21,6 +22,7 @@ export const adminNav: SidebarNav = {
   main: [
     { title: "Dashboard", url: "/admin", icon: <LayoutDashboardIcon /> },
     { title: "Courses", url: "/admin/courses", icon: <BookCheckIcon /> },
+    { title: "Users", url: "/admin/users", icon: <UsersIcon /> },
     { title: "Categories", url: "/admin/categories", icon: <TagIcon /> },
     { title: "Reviews", url: "/admin/reviews", icon: <StarIcon /> },
     { title: "Activity", url: "/admin/activity", icon: <HistoryIcon /> },

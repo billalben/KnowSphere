@@ -26,8 +26,14 @@ export default async function LessonPage({ params }: { params: TPrarams }) {
   return (
     <div>
       <PageHeader
-        backHref={`/admin/courses/${courseId}/edit`}
-        title="Edit Lesson"
+        parents={[
+          { label: "Courses", href: "/admin/courses" },
+          {
+            label: lesson.chapter.course.title,
+            href: `/admin/courses/${courseId}/edit?tab=structure`,
+          },
+        ]}
+        title={lesson.title}
       />
 
       <Tabs defaultValue="lesson-details" className="w-full">
@@ -36,11 +42,12 @@ export default async function LessonPage({ params }: { params: TPrarams }) {
           <TabsTrigger value="quiz">Quiz</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="lesson-details">
+        {/* Both stay mounted, so switching tabs keeps unsaved edits. */}
+        <TabsContent value="lesson-details" keepMounted>
           <LessonForm courseId={courseId} chapterId={chapterId} data={lesson} />
         </TabsContent>
 
-        <TabsContent value="quiz">
+        <TabsContent value="quiz" keepMounted>
           <QuizEditor lessonId={lessonId} initialQuiz={quiz} />
         </TabsContent>
       </Tabs>
