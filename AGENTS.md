@@ -10,7 +10,7 @@ Notes for OpenCode sessions working in this repo.
 - After edits, verify with `pnpm lint` then `pnpm typecheck`. No test suite exists; do not invent a runner without asking.
 - Path alias: `@/*` -> repo root (`tsconfig.json`).
 - `pnpm-workspace.yaml` allows only `@prisma/engines` and `prisma` to run install scripts; `sharp` and `unrs-resolver` are blocked.
-- `README.md` is unedited `create-next-app` boilerplate that still mentions npm/yarn/bun. Ignore it; follow this file instead.
+- `README.md` is the public introduction, with screenshots in `docs/screenshots/`. Update both when a feature it shows changes.
 
 ## Prisma (v7, new client generator)
 
@@ -24,7 +24,7 @@ Notes for OpenCode sessions working in this repo.
 ## Environment / env validation
 
 - All env vars are validated at build/runtime by `@t3-oss/env-nextjs` in `lib/env.ts` (zod). Missing/invalid vars fail fast — edit `lib/env.ts` when adding a var, do not read `process.env` directly in app code. (Update both `server` and the `experimental__runtimeEnv` map for client vars.)
-- Required server vars (also listed in `.env.example`): `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `ARCJET_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. Only the `NEXT_PUBLIC_*` (`NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES`) is exposed to the client.
+- Required server vars (also listed in `.env.example`): `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `ARCJET_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. Optional: `DEMO_MODE`. Only the `NEXT_PUBLIC_*` (`NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES`) is exposed to the client.
 - `.env` is gitignored but required locally. `.env.example` exists and is the canonical template — copy it to `.env` and fill in real values.
 
 ## Auth & middleware gotcha
@@ -34,11 +34,14 @@ Notes for OpenCode sessions working in this repo.
 - Two server-side gates exist — call the right one from the right surface:
   - `app/data/admin/require-admin.ts` (`requireAdmin()`): no session -> `redirect("/login")`; session but `role !== "admin"` -> `redirect("/not-admin")`.
   - `app/data/user/require-user.ts` (`requireUser()`): no session -> `redirect("/login")`; any signed-in user passes. Use this for learner-facing pages that should not be admin-gated.
+  - `requireAdminView()` (same file as `requireAdmin()`): also lets the read-only demo admin in. Only for showing admin pages. Never write behind it, and leave out real people's data when `isDemo` is true.
+  - `app/data/user/require-full-account.ts`: `requireFullAccount()` refuses both demo accounts (posting, settings); `requireLearner()` refuses only the demo admin.
+- **Demo accounts** (`lib/demo/`, on when `DEMO_MODE=true`) have the roles `demo-admin` and `demo-learner`, so `role === "admin"` checks refuse them. Call the guards **outside** `try/catch`: they throw `DemoRestrictedError`, which `tryCatch` (`lib/try-catch.ts`) turns into a clear message in the browser.
 - **Middleware lives in `proxy.ts` (export `proxy`), not `middleware.ts`.** In Next.js 16 `middleware.ts` was renamed to `proxy.ts`, so this file **does** run. It gates `/admin/:path*` by session (redirect to `/login?redirect=…`) and role (redirect to `/not-admin`). `requireAdmin()` inside `app/admin/layout.tsx`, server components, route handlers, and server actions remains the authoritative gate — the proxy is a convenience layer, not a substitute.
 
 ## Routing & layout
 
-- App Router. Route groups: `app/(auth)/` (login, verify-request), `app/(public)/` (landing: home, `/courses`, `/courses/[slug]`, `/contact`, `/terms`, `/privacy`, `/license`, `/payment/{success,cancel}`, `/certificates/[code]`). Plain folders: `app/admin/` (dashboard, courses, categories, reviews, activity, contact-messages) and `app/not-admin/`.
+- App Router. Route groups: `app/(auth)/` (login, verify-request), `app/(public)/` (landing: home, `/courses`, `/courses/[slug]`, `/contact`, `/terms`, `/privacy`, `/license`, `/payment/{success,cancel}`, `/certificates/[code]`). Plain folders: `app/admin/` (dashboard, courses, users, categories, reviews, activity, contact-messages) and `app/not-admin/`.
 - Admin layout (`app/admin/layout.tsx`) wraps everything under `/admin` in the shared `AppShell` (`components/layout/`), with its links in `app/admin/_components/admin-nav.tsx`. `/dashboard` uses the same shell with `dashboard-nav.tsx`.
 - API routes: `app/api/auth/[...all]` (better-auth), `app/api/s3/upload` and `app/api/s3/delete` (presigned Tigris uploads), `app/api/webhook/stripe/route.ts` (Stripe checkout completion; forwards via `pnpm stripe:listen` in dev), `app/api/admin/activity/export/route.ts` (CSV export of admin activity log).
 - Default to **server components**; only add `"use client"` when you need state, effects, or browser-only APIs. Pair client-only subtrees with a server parent that passes plain props (see the FAQ pattern: `FAQ.tsx` server + `FaqList.tsx` client).
@@ -46,7 +49,7 @@ Notes for OpenCode sessions working in this repo.
 ## Data fetchers & auth helpers
 
 - Server-side data fetching follows a per-domain folder convention. All files `import "server-only"` at the top:
-  - `app/data/admin/*.ts` — every file calls `await requireAdmin()` first. Use `revalidatePath` on the admin layout after mutations.
+  - `app/data/admin/*.ts` — every file calls `await requireAdminView()` first (read-only; mask real people for the demo). Use `revalidatePath` on the admin layout after mutations.
   - `app/data/user/*.ts` — calls `await requireUser()`; for any signed-in learner (no role check).
   - `app/data/course/*.ts` — `get-all-courses` and `get-course-by-slug` filter to `status: PUBLISHED` and sort by `createdAt desc`.
   - `app/data/certificate/*.ts` — public certificate lookup by verification code.
@@ -72,7 +75,7 @@ Notes for OpenCode sessions working in this repo.
 
 ## Versions that bite
 
-- Next.js **16.1.1**, React **19.2.3**, Prisma **^7.9.1** (new client generator API), better-auth **^1.7.1**, Tailwind **v4**, shadcn **^3.8.5**. Do not assume v3/v15 idioms; copy the patterns already in the repo as reference.
+- Next.js **16.5.3**, React **19.3.1**, Prisma **^7.10.1** (new client generator API), better-auth **^1.7.31**, Tailwind **v4**, shadcn **^3.8.5**. Do not assume v3/v15 idioms; copy the patterns already in the repo as reference.
 
 ## Conventions (avoid regressions)
 
@@ -80,9 +83,11 @@ Notes for OpenCode sessions working in this repo.
 - **Files in `lib/` are kebab-case**; display formatting goes in `lib/format/` (duration, date, price, slug, initials, enum labels). Check there before writing a helper.
 - **Deleting** something in the admin uses `ConfirmDeleteDialog`, not a separate page.
 - **Demo content**: `pnpm db:seed` (`prisma/seed.ts`) only adds missing rows; `--refresh-dates` moves demo activity to today.
+- **Page titles**: export only the page's own name (`title: "Reviews"`); the root and admin layouts add the site name. Share images come from `renderShareImage` (`lib/share-image.tsx`).
+- **Accessibility**: every page has one `h1`, icon-only buttons and selects need an `aria-label`, and heading levels don't skip.
 - Never read `process.env` in app code — go through `lib/env.ts` (add the var there and to `.env.example`; update `experimental__runtimeEnv` for `NEXT_PUBLIC_*`).
 - Money is integer cents end-to-end (`Course.priceCents`, `Enrollment.amount`); convert to/from dollars only at the display/input edge.
-- Every admin page/mutation starts with `await requireAdmin()`. The `proxy.ts` gate is a convenience redirect, not the authorisation boundary.
+- Every admin mutation starts with `await requireAdmin()`, every admin read with `await requireAdminView()`. The `proxy.ts` gate is a convenience redirect, not the authorisation boundary.
 - Rate-limit auth and public-write endpoints by IP (Arcjet `fixedWindow`) so anonymous callers can't share one bucket.
 - Grade and authorise on the server; never ship secrets or quiz `isCorrect` flags to the client.
 

@@ -10,6 +10,8 @@ import {
 import { LessonForm } from "./_components/LessonForm";
 import { QuizEditor } from "./_components/QuizEditor";
 
+export const metadata = { title: "Edit lesson" };
+
 type TPrarams = Promise<{
   courseId: string;
   chapterId: string;

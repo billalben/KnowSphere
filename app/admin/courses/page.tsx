@@ -12,7 +12,7 @@ import { TableSkeleton } from "../_components/TableSkeleton";
 import { CleanupOrphansButton } from "./_components/CleanupOrphansButton";
 import { CoursesTable } from "./_components/CoursesTable";
 
-export const metadata = { title: "Courses | KnowSphere Admin" };
+export const metadata = { title: "Courses" };
 
 const FILTERS = [
   {

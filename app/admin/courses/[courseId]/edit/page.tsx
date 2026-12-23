@@ -16,7 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 type Params = Promise<{ courseId: string }>;
 
-export const metadata = { title: "Edit course | KnowSphere Admin" };
+export const metadata = { title: "Edit course" };
 
 export default async function EditCoursePage({
   params,

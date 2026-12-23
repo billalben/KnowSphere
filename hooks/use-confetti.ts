@@ -2,7 +2,10 @@ import { useCallback } from "react";
 import confetti from "canvas-confetti";
 
 const PARTICLE_COUNT = 200;
-const DEFAULTS: confetti.Options = { origin: { y: 0.7 } };
+const DEFAULTS: confetti.Options = {
+  origin: { y: 0.7 },
+  disableForReducedMotion: true,
+};
 
 function fire(particleRatio: number, opts: confetti.Options) {
   confetti({

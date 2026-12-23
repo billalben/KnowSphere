@@ -2,11 +2,9 @@
 
 # KnowSphere
 
-**A modern, full-stack learning platform for creating, selling, and completing online courses.**
+**Short video courses with quizzes, discussions and certificates, plus the admin area that runs them.**
 
-Browse expert-led courses, learn at your own pace, and earn verifiable certificates — backed by an admin console with analytics, content management, and audit logging.
-
-[![Next.js](https://img.shields.io/badge/Next.js-16.1-black?logo=next.js&logoColor=white)](https://nextjs.org)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js&logoColor=white)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io)
@@ -15,250 +13,155 @@ Browse expert-led courses, learn at your own pace, and earn verifiable certifica
 [![Stripe](https://img.shields.io/badge/Stripe-635BFF?logo=stripe&logoColor=white)](https://stripe.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-[**Live Demo →**](https://knowsphere.billalbenz.com/)
+[**Live demo**](https://knowsphere.billalbenz.com/)
 
 </div>
 
----
+![Home page with a sample course and quiz question](docs/screenshots/home.jpg)
 
-## Overview
+## Try it
 
-**KnowSphere** is a production-style learning management system (LMS) built with the Next.js App Router. It gives learners a polished experience for discovering and completing courses, and gives administrators a complete back office for managing catalog content, users, and revenue.
+Open the [sign-in page](https://knowsphere.billalbenz.com/login) and pick a demo account. No sign-up needed.
 
-The application is built around two audiences:
-
-- **Learners** can browse a searchable course catalog, enroll in free or paid courses, watch lessons, track progress, take quizzes, join lesson discussions, leave reviews, and earn shareable certificates that anyone can verify publicly.
-- **Administrators** get a real-time analytics dashboard plus full CRUD tooling for courses, chapters, lessons, quizzes, and categories — with drag-and-drop ordering, rich-text descriptions, moderation queues, and a tamper-evident activity log exported to CSV.
-
-Everything is type-safe end to end, protected by layered authentication and rate limiting, and deployed on modern serverless infrastructure.
-
----
-
-## Key Features
-
-### For learners
-
-- **Course catalog** — full-text search, level filtering, and sorting (newest, price, duration), with grid/list views and URL-driven state that survives reloads and sharing.
-- **Rich course pages** — cover imagery, structured curriculum, ratings and reviews, and a sticky purchase/summary card.
-- **Flexible enrollment** — free courses activate instantly; paid courses go through a secure Stripe Checkout flow with success and cancel handling.
-- **Wishlist** — save courses for later and return to them from the dashboard.
-- **Reviews & ratings** — enrolled learners can rate and review a course, with aggregate scoring and edit tracking.
-- **Lesson player & progress** — video lessons with previous/next navigation and per-lesson completion tracking that feeds overall course progress.
-- **Interactive quizzes** — single- and multiple-choice questions with per-question feedback, explanations, scoring, and retry.
-- **Lesson discussions** — threaded comments with one level of replies, likes, editing, and moderation.
-- **Certificates** — automatically issued on course completion, publicly verifiable by code, and hideable via a privacy setting.
-
-### For administrators
-
-- **Analytics dashboard** — totals and 30-day sparklines for users, courses, enrollments, and revenue, plus enrollment/revenue trend charts.
-- **Course management** — create, edit, publish/archive, and delete courses with rich-text descriptions and uploaded media.
-- **Curriculum builder** — manage chapters and lessons with drag-and-drop reordering and drag-and-drop quiz question ordering.
-- **Quiz editor** — build questions and answers, mark correct options, and attach explanations.
-- **Categories** — create and manage taxonomies with case-insensitive uniqueness and safe slug generation.
-- **Moderation** — review and remove course reviews, and manage contact form submissions.
-- **Activity audit log** — a filterable, paginated feed of every admin mutation with actor, entity, and change snapshots.
-- **CSV export** — export the activity log (up to 5,000 rows) with proper escaping.
-- **Upload hygiene** — a cleanup job that sweeps orphaned, never-saved uploads.
-
-### Platform & engineering
-
-- **Authentication** — GitHub OAuth and passwordless email OTP (via Resend) powered by better-auth, with an admin plugin for roles and banning.
-- **Authorization** — server-only guards (`requireAdmin`, `requireUser`) enforce access at the data layer, not just in the UI.
-- **Payments** — Stripe Checkout with webhook-driven enrollment activation.
-- **Security** — Arcjet bot detection, signup protection, and per-action rate limiting; all inputs validated with Zod.
-- **File storage** — presigned S3/Tigris uploads and downloads with a pending-upload ledger and ownership checks.
-- **Type-safe by default** — Zod-validated environment variables, discriminated server-action responses, and generated Prisma types.
-- **Refined UX** — dark mode, loading skeletons, toasts, confetti on success, and a responsive shadcn/ui design system.
-
----
-
-## Tech Stack
-
-| Layer | Technology |
+| Button | What you get |
 | --- | --- |
-| **Framework** | Next.js 16 (App Router, Server Components, Server Actions) |
-| **Language** | TypeScript 5 |
-| **UI** | React 19, Tailwind CSS v4, shadcn/ui, lucide-react, Recharts, sonner, next-themes |
-| **Database & ORM** | PostgreSQL, Prisma 7 (`prisma-client` generator, `@prisma/adapter-pg`) |
-| **Authentication** | better-auth (GitHub OAuth, Email OTP, admin plugin), Resend |
-| **Payments** | Stripe Checkout + Webhooks |
-| **Security** | Arcjet (bot detection, rate limiting, signup protection), Zod |
-| **Storage** | S3-compatible object storage (Tigris) via AWS SDK v3 presigned URLs |
-| **Rich text & DnD** | TipTap, `@dnd-kit/react` |
-| **Forms & State** | react-hook-form, `@hookform/resolvers`, nuqs (URL state) |
-| **Tooling** | pnpm, ESLint, `@t3-oss/env-nextjs` |
+| **Try as learner** | Three courses at different stages, quizzes, progress and a certificate. Progress resets each time someone starts the demo. |
+| **Explore admin (read-only)** | Every admin page, with changes turned off and real people hidden. |
 
----
+| Learner dashboard | Admin dashboard |
+| --- | --- |
+| ![Learner dashboard with a course to continue](docs/screenshots/dashboard.jpg) | ![Admin dashboard with revenue and enrollment charts](docs/screenshots/admin.jpg) |
 
-## Architecture
+![Course page with price, facts and instructor](docs/screenshots/course.jpg)
 
-The project follows a domain-oriented layout. Server components fetch data through a dedicated `app/data/**` layer, while mutations live in colocated server actions.
+## Features
 
-```text
-KnowSphere/
-├── app/
-│   ├── (auth)/               # Login, OTP verification
-│   ├── (public)/             # Landing, catalog, course detail, certificates, legal
-│   │   ├── _components/      # Marketing & course UI
-│   │   └── _lib/             # Optional-session helper, filters
-│   ├── admin/                # Admin console (dashboard, courses, categories, activity…)
-│   ├── dashboard/            # Learner area (my learning, wishlist, certificates, settings)
-│   ├── api/                  # Route handlers (auth, S3, Stripe webhook, activity export)
-│   └── data/                 # server-only data fetchers (admin/, user/, course/, certificate/)
-├── components/               # Shared UI (shadcn/ui, file uploader, rich text editor)
-├── hooks/                    # Reusable client hooks
-├── lib/                      # Auth, Prisma, Stripe, Arcjet, S3, activity, certificates, env
-├── prisma/
-│   └── schema.prisma         # Data model
-└── types/                    # Shared TypeScript types
+**Learners**
+
+- Search the catalog and filter it by topic or level. Filters live in the URL, so they survive reloads and can be shared.
+- Watch free preview lessons before signing in.
+- Enroll in free courses at once, or pay through Stripe Checkout.
+- Resume a video where you stopped. A lesson completes itself near the end and offers the next one.
+- Take single- and multiple-choice quizzes, checked on the server.
+- Ask and answer questions under each lesson, and review courses you joined.
+- Earn a certificate with a public link anyone can verify, or keep it private.
+
+**Admins**
+
+- Revenue, enrollments, new users and certificates over 7, 30 or 90 days, compared with the period before.
+- Course editor with rich text, uploads, drag-and-drop chapters, lessons and quiz questions, and a checklist of what is missing.
+- User list with search, role changes and bans.
+- Review moderation, contact messages and categories.
+- A log of every admin change, filterable and exportable to CSV.
+
+## How it works
+
+```mermaid
+flowchart LR
+  B[Browser] --> P[proxy.ts<br/>redirects only]
+  P --> S[Server components]
+  B --> A[Server actions]
+  B --> R[Route handlers]
+  S --> D[app/data<br/>access checks]
+  D --> DB[(PostgreSQL<br/>via Prisma)]
+  A --> DB
+  R --> DB
+  A --> G[Arcjet<br/>rate limits]
+  A --> ST[Stripe Checkout]
+  ST -- signed webhook --> R
+  B -- presigned upload --> S3[(Tigris<br/>object storage)]
 ```
 
-### How it works
+Some decisions worth knowing about:
 
-**Authentication & authorization.** Authentication is handled by better-auth with a Prisma adapter and two sign-in methods: GitHub OAuth and email OTP. The admin plugin maintains a `role` field. Two server-side gates protect data: `requireAdmin()` redirects unauthenticated users to `/login` and non-admins to `/not-admin`, while `requireUser()` allows any signed-in learner. Every file under `app/data/**` calls the appropriate gate before touching the database.
+- **Access is checked where data is read or changed.** `proxy.ts` only redirects early. The real checks are `requireAdmin()` and `requireUser()`, called by every admin and learner fetcher and action.
+- **The demo admin is refused by default.** It has a role of its own, so `requireAdmin()` rejects it everywhere. Only page reads use the looser `requireAdminView()`, which also hides real people on the server.
+- **Payment is confirmed by Stripe, not the browser.** Checkout creates a pending enrollment, and only the signed webhook makes it active.
+- **Quiz answers stay on the server.** The browser never receives which option is correct before answering.
+- **Video links are signed one at a time.** A lesson page signs only its own video, and a public preview works only for lessons marked as previews in published courses.
+- **Certificates keep a copy of the course facts,** so they stay valid after a course is changed or deleted.
+- **Uploads go straight to storage.** Each one is recorded first, so files that were never saved can be found and removed.
 
-**Enrollment & payments.** Enrolling in a free course creates an immediately `Active` enrollment. Paid enrollment creates or reuses a Stripe customer, stores a `Pending` enrollment, and opens a Checkout Session. A signed Stripe webhook (`checkout.session.completed`) resolves the user and flips the enrollment to `Active`.
+## Tech stack
 
-**Certificates.** When the final lesson of a course is completed, an eligibility check runs in a transaction and issues a certificate with a unique verification code and snapshot fields (course title, level, duration, instructor, lesson count). The public `/certificates/[code]` page prefers live course data and falls back to snapshots if a course is later deleted. Learners can hide their certificates from public lookup.
+| Area | Tools |
+| --- | --- |
+| App | Next.js 16 (App Router), React 19, TypeScript |
+| Interface | Tailwind CSS v4, shadcn/ui, Recharts, TipTap, dnd-kit |
+| Data | PostgreSQL, Prisma 7 |
+| Sign-in | better-auth with GitHub and email codes (Resend) |
+| Payments | Stripe Checkout and webhooks |
+| Protection | Arcjet, Zod |
+| Files | Tigris (S3-compatible) with presigned URLs |
 
-**Activity auditing.** Every admin mutation writes an `Activity` row capturing the actor (with a name snapshot), action, entity, and a structured metadata diff. The log is indexed for fast filtering by actor, action, entity, and date, and can be exported to CSV.
+## Project layout
 
-**Uploads.** Files are uploaded directly to object storage using presigned URLs. Each upload is recorded in a `PendingUpload` ledger and cleared on successful save; an admin cleanup job removes orphaned records and objects after 24 hours.
+```text
+app/
+  (auth)/        Sign-in and email code
+  (public)/      Home, catalog, course pages, certificates, legal
+  dashboard/     Learner area
+  admin/         Admin area
+  api/           Auth, uploads, Stripe webhook, CSV export
+  data/          Server-only data fetchers, grouped by who may call them
+components/      Shared interface pieces
+lib/             Auth, storage, Stripe, formatting, activity log, demo accounts
+prisma/          Schema and demo content
+```
 
-**Security.** Arcjet sits in front of the auth route (signup protection + sliding-window limits) and sensitive server actions (fixed-window rate limits such as 3 enrollment attempts/minute and 1 contact message/minute). All environment variables are validated at startup with Zod, and every action validates its input.
+## Run it locally
 
----
-
-## Getting Started
-
-### Prerequisites
-
-- **Node.js 20+**
-- **pnpm** (the project's package manager)
-- A **PostgreSQL** database (e.g. [Neon](https://neon.tech))
-- A **Stripe** account and the [Stripe CLI](https://stripe.com/docs/stripe-cli) for local webhook forwarding
-
-### 1. Clone and install
+You need Node.js 22 or newer, pnpm, a PostgreSQL database (such as [Neon](https://neon.tech)), and test accounts for the services in `.env.example`. The [Stripe CLI](https://stripe.com/docs/stripe-cli) is only needed to test payments.
 
 ```bash
 git clone https://github.com/billalben/KnowSphere.git
 cd KnowSphere
 pnpm install
-```
-
-> `pnpm install` runs `prisma generate` automatically via `postinstall`.
-
-### 2. Configure environment variables
-
-Copy the template and fill in real values (see the [table below](#environment-variables)):
-
-```bash
-cp .env.example .env
-```
-
-### 3. Sync the database schema
-
-This project uses `prisma db push` (no migration files):
-
-```bash
-pnpm exec prisma db push
-```
-
-### 4. Run the development server
-
-```bash
+cp .env.example .env        # then fill in the values
+pnpm exec prisma db push    # create the tables
+pnpm db:seed                # add demo courses, learners and activity
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). To test payments, run `pnpm stripe:listen` in a second terminal.
 
-### 5. Forward Stripe webhooks (for paid enrollment)
+The seed only adds what is missing, and it refuses to run without a Stripe test key. `pnpm db:seed --refresh-dates` moves the demo activity to today.
 
-In a second terminal:
+### Environment variables
 
-```bash
-pnpm stripe:listen
-```
+`lib/env.ts` checks them at startup and names any that are missing.
 
-This forwards Stripe events to `localhost:3000/api/webhook/stripe`.
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Session secret, and the public address of the site |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | GitHub sign-in |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Sending sign-in codes |
+| `ARCJET_KEY` | Rate limits and bot protection |
+| `AWS_*`, `NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES` | File storage |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Payments |
+| `DEMO_MODE` | `true` shows the one-click demo accounts. Off by default. |
 
----
+### Scripts
 
-## Environment Variables
-
-All variables are validated at build and runtime by `@t3-oss/env-nextjs` in `lib/env.ts`. Missing or invalid values fail fast.
-
-| Variable | Scope | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` | Server | PostgreSQL connection string (`?sslmode=require`) |
-| `BETTER_AUTH_SECRET` | Server | Signing secret for better-auth |
-| `BETTER_AUTH_URL` | Server | Base URL used for auth and Stripe redirects |
-| `GITHUB_CLIENT_ID` | Server | GitHub OAuth app client ID |
-| `GITHUB_CLIENT_SECRET` | Server | GitHub OAuth app client secret |
-| `RESEND_API_KEY` | Server | Resend API key for OTP emails |
-| `ARCJET_KEY` | Server | Arcjet site key for security rules |
-| `AWS_ACCESS_KEY_ID` | Server | Object storage access key |
-| `AWS_SECRET_ACCESS_KEY` | Server | Object storage secret key |
-| `AWS_ENDPOINT_URL_S3` | Server | S3-compatible endpoint URL |
-| `AWS_ENDPOINT_URL_IAM` | Server | IAM endpoint URL |
-| `AWS_REGION` | Server | Object storage region |
-| `NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES` | Client | Public bucket name for served media |
-| `STRIPE_SECRET_KEY` | Server | Stripe secret API key |
-| `STRIPE_WEBHOOK_SECRET` | Server | Signing secret for the Stripe webhook |
-
----
-
-## Available Scripts
-
-| Script | Description |
+| Command | Does |
 | --- | --- |
 | `pnpm dev` | Start the development server |
-| `pnpm build` | Create a production build |
-| `pnpm start` | Run the production server |
-| `pnpm lint` | Run ESLint |
-| `pnpm stripe:listen` | Forward Stripe webhooks to the local API |
+| `pnpm build`, `pnpm start` | Build and run for production |
+| `pnpm lint`, `pnpm typecheck` | Check the code |
+| `pnpm db:seed` | Add demo content |
+| `pnpm stripe:listen` | Forward Stripe webhooks to your machine |
 
-Additional one-off commands:
+### Deploying
 
-```bash
-pnpm exec prisma generate   # Regenerate the Prisma client
-pnpm exec prisma db push    # Sync the schema to the database
-pnpm exec tsc --noEmit      # Type-check the project
-```
+Set the variables above on your host, with `BETTER_AUTH_URL` as the public address. Point the GitHub callback to `/api/auth/callback/github` and a Stripe webhook to `/api/webhook/stripe`.
 
----
+## Known limits
 
-## Deployment
-
-The app is designed for serverless hosting (e.g. **Vercel**).
-
-1. Provision a managed PostgreSQL database (e.g. Neon) and run `pnpm exec prisma db push`.
-2. Add all environment variables from the table above to your hosting provider.
-3. Update `BETTER_AUTH_URL` to the production domain and configure the GitHub OAuth callback URL.
-4. Create a Stripe webhook endpoint pointing to `/api/webhook/stripe` and set `STRIPE_WEBHOOK_SECRET`.
-5. Deploy — `pnpm build` runs the standard Next.js build.
-
----
-
-## Roadmap & Known Limitations
-
-KnowSphere is an actively evolving project. A few areas are intentionally scoped for future work:
-
-- **Server-side quiz scoring** — quizzes currently grade in the browser and don't persist attempts.
-- **Profile page** — the learner profile screen is a placeholder ahead of a full profile editor.
-- **Newsletter** — the footer signup is a UI placeholder, not yet wired to a provider.
-- **Activity types** — the audit log covers admin mutations; learner-side events are a future extension.
-
----
+- Quiz results are shown but not saved.
+- Certificates can be printed or saved as PDF from the browser; there is no separate download.
+- There are no automated tests yet.
 
 ## License
 
-This project is licensed under the **MIT License**. See [LICENSE](./LICENSE) for details.
-
----
-
-<div align="center">
-
-**KnowSphere** — [Live Demo](https://knowsphere.billalbenz.com/)
-
-</div>
+[MIT](./LICENSE)

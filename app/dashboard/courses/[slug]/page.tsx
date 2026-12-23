@@ -1,7 +1,9 @@
 import { VideoIcon } from "lucide-react";
+import type { Metadata } from "next";
 
 import { EmptyState } from "@/components/general/EmptyState";
 import { getCourseForLearning } from "@/app/data/user/get-course-for-learning";
+import { getLearningTitle } from "@/app/data/user/get-learning-title";
 import { getMyCertificateForCourse } from "@/app/data/user/get-my-certificate-for-course";
 
 import { CourseCompletionBanner } from "./_components/CourseCompletionBanner";
@@ -10,6 +12,13 @@ import { DashboardCourseChapters } from "./_components/DashboardCourseChapters";
 
 interface PageParams {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({
+  params,
+}: PageParams): Promise<Metadata> {
+  const { slug } = await params;
+  return { title: (await getLearningTitle(slug)) ?? "Course" };
 }
 
 export default async function CourseLearnOverviewPage({ params }: PageParams) {

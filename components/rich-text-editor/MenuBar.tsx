@@ -199,6 +199,7 @@ export function MenuBar({ editor, state }: MenuBarProps) {
             render={
               <Toggle
                 size="sm"
+                aria-label={item.label}
                 pressed={item.pressed}
                 onPressedChange={item.onPressedChange}
                 className={cn(item.pressed && "bg-muted text-muted-foreground")}
@@ -229,6 +230,7 @@ export function MenuBar({ editor, state }: MenuBarProps) {
             render={
               <Button
                 size="sm"
+                aria-label={item.label}
                 variant="ghost"
                 type="button"
                 onClick={item.onClick}

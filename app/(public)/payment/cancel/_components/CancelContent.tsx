@@ -76,7 +76,7 @@ export function CancelContent() {
           </Badge>
 
           <CardTitle className="text-3xl md:text-4xl font-bold tracking-tight">
-            No worries — you weren&apos;t charged.
+            <h1>No worries — you weren&apos;t charged.</h1>
           </CardTitle>
           <CardDescription className="text-base">
             Your card wasn&apos;t charged and no order was created. You can try

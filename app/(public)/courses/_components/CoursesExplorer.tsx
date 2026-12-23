@@ -277,6 +277,7 @@ export function CoursesExplorer({ catalog, categories }: CoursesExplorerProps) {
       </div>
 
       <div className="flex min-h-8 items-center justify-between text-sm text-muted-foreground">
+        <h2 className="sr-only">Results</h2>
         <p role="status">
           {catalog.total === 0 ? (
             "No courses found"

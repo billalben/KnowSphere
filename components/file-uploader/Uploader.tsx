@@ -365,7 +365,11 @@ export function Uploader({
       )}
     >
       <CardContent className="flex items-center justify-center h-full w-full">
-        <input {...getInputProps()} />
+        <input
+          {...getInputProps({
+            "aria-label": fileType === "image" ? "Upload image" : "Upload video",
+          })}
+        />
 
         {renderContent()}
       </CardContent>

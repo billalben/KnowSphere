@@ -17,9 +17,14 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.BETTER_AUTH_URL),
-  title: "KnowSphere LMS",
+  title: {
+    default: "KnowSphere: short video courses with quizzes and certificates",
+    template: "%s | KnowSphere",
+  },
   description:
-    "A modern learning platform to master new skills, grow your career, and learn from experts on your schedule.",
+    "Short video courses with a quiz after the lesson, a place to ask questions, and a certificate when you finish.",
+  openGraph: { siteName: "KnowSphere", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 interface IRootLayoutProps {

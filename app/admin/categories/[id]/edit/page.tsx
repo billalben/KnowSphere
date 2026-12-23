@@ -13,6 +13,8 @@ import prisma from "@/lib/prisma";
 
 import { CategoryForm } from "../../_components/CategoryForm";
 
+export const metadata = { title: "Rename category" };
+
 type Params = Promise<{ id: string }>;
 
 export default async function EditCategoryPage({ params }: { params: Params }) {

@@ -5,7 +5,7 @@ import { getCheckoutResult } from "@/app/data/user/get-checkout-result";
 import { SuccessContent } from "./_components/SuccessContent";
 
 export const metadata: Metadata = {
-  title: "Payment status | KnowSphere",
+  title: "Payment status",
   description: "The status of your course payment.",
 };
 

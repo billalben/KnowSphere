@@ -72,7 +72,7 @@ export function Footer() {
           <div className="lg:col-span-5 grid grid-cols-2 gap-8">
             {FOOTER_COLUMNS.map((column) => (
               <div key={column.title} className="space-y-3">
-                <h3 className="text-sm font-semibold">{column.title}</h3>
+                <h2 className="text-sm font-semibold">{column.title}</h2>
                 <ul className="space-y-2">
                   {column.links.map((link) => (
                     <li key={`${column.title}-${link.label}`}>

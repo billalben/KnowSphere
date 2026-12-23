@@ -11,9 +11,11 @@ import { ArrowLeftIcon, ShieldAlertIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
+export const metadata = { title: "Access restricted" };
+
 export default function NotAdminPage() {
   return (
-    <div className="relative flex min-h-svh flex-col items-center justify-center gap-6">
+    <main className="relative flex min-h-svh flex-col items-center justify-center gap-6">
       <Link
         href="/"
         className={buttonVariants({
@@ -42,7 +44,9 @@ export default function NotAdminPage() {
             <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
               <ShieldAlertIcon className="size-7" />
             </div>
-            <CardTitle className="text-2xl">Access Restricted</CardTitle>
+            <CardTitle className="text-2xl">
+              <h1>Access Restricted</h1>
+            </CardTitle>
             <CardDescription>
               You do not have permission to view this page. If you believe this
               is a mistake, please contact support.
@@ -71,6 +75,6 @@ export default function NotAdminPage() {
           </CardFooter>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

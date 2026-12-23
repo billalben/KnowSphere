@@ -79,7 +79,9 @@ export function LoginForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">Welcome to KnowSphere</CardTitle>
+        <CardTitle className="text-xl">
+          <h1>Welcome to KnowSphere</h1>
+        </CardTitle>
         <CardDescription>
           Sign in with GitHub, or get a one-time code by email.
         </CardDescription>

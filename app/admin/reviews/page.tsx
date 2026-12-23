@@ -7,7 +7,7 @@ import { ListToolbar } from "../_components/ListToolbar";
 import { TableSkeleton } from "../_components/TableSkeleton";
 import { ReviewsTable } from "./_components/ReviewsTable";
 
-export const metadata = { title: "Reviews | KnowSphere Admin" };
+export const metadata = { title: "Reviews" };
 
 const FILTERS = [
   {

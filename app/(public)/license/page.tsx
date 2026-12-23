@@ -3,7 +3,7 @@ import { type Metadata } from "next";
 import { LegalPage } from "../_components/LegalPage";
 
 export const metadata: Metadata = {
-  title: "License Agreement | KnowSphere",
+  title: "License Agreement",
   description:
     "The license terms that govern your use of course content and materials on KnowSphere.",
 };

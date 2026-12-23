@@ -77,7 +77,7 @@ export function ActivityFilters({
             setParams({ actorId: value === "all" ? "" : value })
           }
         >
-          <SelectTrigger className="min-w-44">
+          <SelectTrigger aria-label="Filter by admin" className="min-w-44">
             <SelectValue>
               {(value) =>
                 filterOptions.actors.find((actor) => actor.id === value)
@@ -101,7 +101,7 @@ export function ActivityFilters({
             setParams({ action: value as typeof params.action })
           }
         >
-          <SelectTrigger className="min-w-44">
+          <SelectTrigger aria-label="Filter by action" className="min-w-44">
             <SelectValue>
               {(value) =>
                 value === "all"
@@ -126,7 +126,7 @@ export function ActivityFilters({
             setParams({ entityType: value as typeof params.entityType })
           }
         >
-          <SelectTrigger className="min-w-44">
+          <SelectTrigger aria-label="Filter by type" className="min-w-44">
             <SelectValue>
               {(value) =>
                 value === "all"

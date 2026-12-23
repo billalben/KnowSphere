@@ -19,7 +19,7 @@ export async function generateMetadata({
 }: PreviewPageProps): Promise<Metadata> {
   const lesson = await getPreviewLesson(await params);
   return {
-    title: `${lesson.title} (free preview) | KnowSphere`,
+    title: `${lesson.title} (free preview)`,
     description: `A free lesson from ${lesson.course.title}.`,
   };
 }

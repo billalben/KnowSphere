@@ -4,7 +4,10 @@ import { readParam, type SearchParams } from "@/lib/list-params";
 
 import { AnalyticsDashboard } from "./_components/analytics/AnalyticsDashboard";
 
-export const metadata = { title: "Dashboard | KnowSphere Admin" };
+export const metadata = {
+  // The layout's title template only reaches the pages below this one.
+  title: { absolute: "Dashboard | KnowSphere Admin" },
+};
 
 export default async function AdminAnalyticsPage({
   searchParams,

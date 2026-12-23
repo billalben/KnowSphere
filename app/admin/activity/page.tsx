@@ -13,6 +13,8 @@ import {
   parseEntityParam,
 } from "./_lib/filters";
 
+export const metadata = { title: "Activity" };
+
 type SearchParams = Promise<{
   actorId?: string;
   action?: string;

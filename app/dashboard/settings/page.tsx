@@ -5,7 +5,7 @@ import { getMyCertificateVisibility } from "@/app/data/user/get-my-certificate-v
 import { CertificateVisibilityCard } from "./_components/CertificateVisibilityCard";
 
 export const metadata = {
-  title: "Settings | KnowSphere",
+  title: "Settings",
 };
 
 export default async function SettingsPage() {
@@ -23,9 +23,9 @@ export default async function SettingsPage() {
       <div className="space-y-4">
         <div className="flex items-center gap-2 pt-2">
           <SettingsIcon className="size-4 text-muted-foreground" />
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
             Privacy
-          </h3>
+          </h2>
         </div>
         <CertificateVisibilityCard
           initialValue={showCertificatesPublicly}

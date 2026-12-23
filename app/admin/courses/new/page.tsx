@@ -3,6 +3,8 @@ import { CourseForm } from "../_components/CourseForm";
 import { adminGetCategoryOptions } from "@/app/data/admin/admin-get-category-options";
 import { createCourse } from "../_actions/create-course";
 
+export const metadata = { title: "New course" };
+
 export default async function NewCoursePage() {
   const categoryOptions = await adminGetCategoryOptions();
 

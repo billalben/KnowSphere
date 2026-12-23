@@ -9,7 +9,7 @@ interface IAuthLayoutProps {
 
 export default function AuthLayout({ children }: IAuthLayoutProps) {
   return (
-    <div className="min-h-svh relative flex flex-col items-center justify-center">
+    <main className="min-h-svh relative flex flex-col items-center justify-center">
       <Link
         href="/"
         className={buttonVariants({
@@ -37,16 +37,16 @@ export default function AuthLayout({ children }: IAuthLayoutProps) {
 
         <div className="text-center text-xs text-muted-foreground">
           By clicking continue, you agree to our{" "}
-          <Link href="/terms" className="text-primary hover:underline">
+          <Link href="/terms" className="text-primary underline underline-offset-2">
             Terms of Service
           </Link>{" "}
           and{" "}
-          <Link href="/privacy" className="text-primary hover:underline">
+          <Link href="/privacy" className="text-primary underline underline-offset-2">
             Privacy Policy
           </Link>
           .
         </div>
       </div>
-    </div>
+    </main>
   );
 }

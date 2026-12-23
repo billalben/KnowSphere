@@ -23,7 +23,7 @@ import { formatPrice } from "@/lib/format/price";
 import { UserBadges } from "../_components/UserBadges";
 import { UserActions } from "./_components/UserActions";
 
-export const metadata = { title: "User | KnowSphere Admin" };
+export const metadata = { title: "User" };
 
 export default async function UserPage({
   params,

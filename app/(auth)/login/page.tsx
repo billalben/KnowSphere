@@ -6,6 +6,8 @@ import { LoginForm } from "./_components/LoginForm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+export const metadata = { title: "Sign in" };
+
 interface LoginPageProps {
   searchParams: Promise<{ redirect?: string; error?: string }>;
 }

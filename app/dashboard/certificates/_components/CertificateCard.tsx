@@ -33,9 +33,9 @@ export function CertificateCard({ certificate }: CertificateCardProps) {
           <AwardIcon className="size-5" />
         </div>
         <div className="min-w-0 flex-1 space-y-1.5">
-          <h3 className="line-clamp-2 text-base font-semibold leading-tight">
+          <h2 className="line-clamp-2 text-base font-semibold leading-tight">
             {displayTitle}
-          </h3>
+          </h2>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <GraduationCapIcon className="size-3" />

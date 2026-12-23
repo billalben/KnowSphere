@@ -14,7 +14,7 @@ import { EnrolledCoursesTabs } from "./_components/EnrolledCoursesTabs";
 import { LearningStats } from "./_components/LearningStats";
 
 export const metadata = {
-  title: "My Learning | KnowSphere",
+  title: "My Learning",
   description: "Pick up where you left off.",
 };
 

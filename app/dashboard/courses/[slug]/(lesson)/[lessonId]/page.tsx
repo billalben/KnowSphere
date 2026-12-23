@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { getCourseForLearning } from "@/app/data/user/get-course-for-learning";
+import { getLearningTitle } from "@/app/data/user/get-learning-title";
 import { getLessonComments } from "@/app/data/user/get-lesson-comments";
 import { getLessonQuizForUser } from "@/app/data/user/get-lesson-quiz";
 import { requireUser } from "@/app/data/user/require-user";
@@ -17,6 +19,13 @@ import { CommentsSection } from "./_components/comments/CommentsSection";
 
 interface PageParams {
   params: Promise<{ slug: string; lessonId: string }>;
+}
+
+export async function generateMetadata({
+  params,
+}: PageParams): Promise<Metadata> {
+  const { slug, lessonId } = await params;
+  return { title: (await getLearningTitle(slug, lessonId)) ?? "Lesson" };
 }
 
 export default async function LessonPlayerPage({ params }: PageParams) {
