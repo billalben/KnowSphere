@@ -1,4 +1,5 @@
 import {
+  ArrowLeftIcon,
   AwardIcon,
   BookmarkIcon,
   GraduationCapIcon,
@@ -10,8 +11,6 @@ import {
 import type { SidebarNav } from "@/components/layout/nav";
 
 export const dashboardNav: SidebarNav = {
-  brand: "KnowSphere",
-  homeUrl: "/dashboard",
   main: [
     { title: "My Learning", url: "/dashboard", icon: <GraduationCapIcon /> },
     {
@@ -29,5 +28,6 @@ export const dashboardNav: SidebarNav = {
       url: "/contact",
       icon: <MessageCircleQuestionMarkIcon />,
     },
+    { title: "Back to site", url: "/", icon: <ArrowLeftIcon /> },
   ],
 };

@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/PageHeader";
+import { ListSkeleton } from "@/components/list/ListSkeleton";
+import { ListToolbar } from "@/components/list/ListToolbar";
 import type { SearchParams } from "@/lib/list-params";
+import { readListPreferences } from "@/lib/read-list-preferences";
 
-import { ListToolbar } from "../_components/ListToolbar";
-import { TableSkeleton } from "../_components/TableSkeleton";
-import { UsersTable } from "./_components/UsersTable";
+import { UsersList } from "./_components/UsersList";
 
 export const metadata = { title: "Users" };
 
@@ -35,14 +36,22 @@ export default async function UsersPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const params = await searchParams;
+  const [params, { view, pageSize }] = await Promise.all([
+    searchParams,
+    readListPreferences("admin"),
+  ]);
 
   return (
     <>
       <PageHeader title="Users" />
-      <ListToolbar searchLabel="Search by name or email" filters={FILTERS} />
-      <Suspense fallback={<TableSkeleton />}>
-        <UsersTable searchParams={params} />
+      <ListToolbar
+        searchLabel="Search by name or email"
+        filters={FILTERS}
+        area="admin"
+        view={view}
+      />
+      <Suspense fallback={<ListSkeleton view={view} />}>
+        <UsersList searchParams={params} view={view} pageSize={pageSize} />
       </Suspense>
     </>
   );

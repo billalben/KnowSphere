@@ -1,9 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentPropsWithoutRef } from "react";
-import { LayersIcon } from "lucide-react";
 
 import { NavUser } from "@/components/layout/NavUser";
 import {
@@ -11,6 +11,7 @@ import {
   type NavItem,
   type SidebarNav,
 } from "@/components/layout/nav";
+import { Badge } from "@/components/ui/badge";
 import {
   Sidebar,
   SidebarContent,
@@ -30,11 +31,23 @@ export function AppSidebar({ nav }: { nav: SidebarNav }) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              render={<Link href={nav.homeUrl} />}
+              title="Go to the home page"
+              render={<Link href="/" />}
               className="data-[slot=sidebar-menu-button]:p-1.5!"
             >
-              <LayersIcon className="size-5!" />
-              <span className="text-base font-semibold">{nav.brand}</span>
+              <Image
+                src="/logo.png"
+                alt=""
+                width={20}
+                height={20}
+                className="shrink-0"
+              />
+              <span className="text-base font-semibold">KnowSphere</span>
+              {nav.badge ? (
+                <Badge variant="secondary" className="ml-auto">
+                  {nav.badge}
+                </Badge>
+              ) : null}
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

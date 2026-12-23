@@ -1,4 +1,11 @@
-import { MoreVerticalIcon, LogOutIcon } from "lucide-react";
+import {
+  GraduationCapIcon,
+  HomeIcon,
+  LogOutIcon,
+  MoreVerticalIcon,
+  ShieldIcon,
+} from "lucide-react";
+import Link from "next/link";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -18,6 +25,7 @@ import {
 } from "@/components/ui/sidebar";
 import { authClient } from "@/lib/auth-client";
 import { useSignOut } from "@/hooks/use-signout";
+import { canViewAdmin } from "@/lib/demo/roles";
 import { getInitials } from "@/lib/format/initials";
 
 export function NavUser() {
@@ -88,6 +96,21 @@ export function NavUser() {
                   </div>
                 </div>
               </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem render={<Link href="/" />}>
+                <HomeIcon />
+                Home page
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/dashboard" />}>
+                <GraduationCapIcon />
+                My learning
+              </DropdownMenuItem>
+              {canViewAdmin(session.user.role) ? (
+                <DropdownMenuItem render={<Link href="/admin" />}>
+                  <ShieldIcon />
+                  Admin
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleSignout}>
                 <LogOutIcon />

@@ -13,6 +13,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { ListArea, ListView } from "@/lib/list-preferences";
+
+import { ViewSwitch } from "./ViewSwitch";
 
 export interface ListFilter {
   /** URL parameter. */
@@ -25,14 +28,22 @@ export interface ListFilter {
 
 interface ListToolbarProps {
   searchLabel: string;
-  filters: ListFilter[];
+  filters?: ListFilter[];
+  /** Which saved view to switch, and what it is now. */
+  area: ListArea;
+  view: ListView;
 }
 
 const ALL = "all";
 const textParam = parseAsString.withDefault("");
 
-/** Search box and filters for an admin list. State lives in the URL. */
-export function ListToolbar({ searchLabel, filters }: ListToolbarProps) {
+/** Search, filters and the view switch. Search and filters live in the URL. */
+export function ListToolbar({
+  searchLabel,
+  filters = [],
+  area,
+  view,
+}: ListToolbarProps) {
   const [isLoading, startTransition] = useTransition();
   const filterNames = filters.map((filter) => filter.name).join(",");
   const textParams = useMemo(
@@ -123,6 +134,8 @@ export function ListToolbar({ searchLabel, filters }: ListToolbarProps) {
           Clear
         </Button>
       ) : null}
+
+      <ViewSwitch area={area} view={view} className="ml-auto" />
     </div>
   );
 }

@@ -23,7 +23,7 @@ export function AppShell({ nav, title, banner, children }: AppShellProps) {
       className="h-svh overflow-hidden"
       style={
         {
-          "--sidebar-width": "calc(var(--spacing) * 52)",
+          "--sidebar-width": "calc(var(--spacing) * 60)",
           "--header-height": "calc(var(--spacing) * 12)",
         } as CSSProperties
       }

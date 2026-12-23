@@ -1,9 +1,11 @@
 import {
+  ArrowLeftIcon,
   BookCheckIcon,
   HistoryIcon,
   LayoutDashboardIcon,
   MessageCircleIcon,
   PlusCircleIcon,
+  SettingsIcon,
   StarIcon,
   TagIcon,
   UsersIcon,
@@ -12,8 +14,7 @@ import {
 import type { SidebarNav } from "@/components/layout/nav";
 
 export const adminNav: SidebarNav = {
-  brand: "KnowSphere Admin",
-  homeUrl: "/admin",
+  badge: "Admin",
   primaryAction: {
     title: "Quick Create",
     url: "/admin/courses/new",
@@ -31,5 +32,9 @@ export const adminNav: SidebarNav = {
       url: "/admin/contact-messages",
       icon: <MessageCircleIcon />,
     },
+  ],
+  secondary: [
+    { title: "Settings", url: "/admin/settings", icon: <SettingsIcon /> },
+    { title: "Back to site", url: "/", icon: <ArrowLeftIcon /> },
   ],
 };

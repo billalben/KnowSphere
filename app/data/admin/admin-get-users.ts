@@ -2,20 +2,20 @@ import "server-only";
 
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { DEMO_EMAIL_DOMAIN } from "@/lib/constants/demo";
+import { findPage } from "@/lib/pagination";
 import prisma from "@/lib/prisma";
 
 import { requireAdminView } from "./require-admin";
-
-const PAGE_SIZE = 20;
 
 interface UserQuery {
   q?: string;
   role?: string;
   status?: string;
   page?: number;
+  pageSize?: number;
 }
 
-export async function adminGetUsers({ q, role, status, page = 1 }: UserQuery) {
+export async function adminGetUsers({ q, role, status, page, pageSize }: UserQuery) {
   const { isDemo } = await requireAdminView();
 
   const conditions: Prisma.UserWhereInput[] = [];
@@ -40,27 +40,26 @@ export async function adminGetUsers({ q, role, status, page = 1 }: UserQuery) {
   }
   const where: Prisma.UserWhereInput = { AND: conditions };
 
-  const [total, items] = await Promise.all([
-    prisma.user.count({ where }),
-    prisma.user.findMany({
-      where,
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        image: true,
-        role: true,
-        banned: true,
-        createdAt: true,
-        _count: {
-          select: { enrollment: { where: { status: "Active" } } },
+  return findPage(
+    { page, pageSize },
+    () => prisma.user.count({ where }),
+    (range) =>
+      prisma.user.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        ...range,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          image: true,
+          role: true,
+          banned: true,
+          createdAt: true,
+          _count: {
+            select: { enrollment: { where: { status: "Active" } } },
+          },
         },
-      },
-    }),
-  ]);
-
-  return { items, total, page, pageSize: PAGE_SIZE };
+      }),
+  );
 }

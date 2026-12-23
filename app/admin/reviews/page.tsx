@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/PageHeader";
+import { ListSkeleton } from "@/components/list/ListSkeleton";
+import { ListToolbar } from "@/components/list/ListToolbar";
 import type { SearchParams } from "@/lib/list-params";
+import { readListPreferences } from "@/lib/read-list-preferences";
 
-import { ListToolbar } from "../_components/ListToolbar";
-import { TableSkeleton } from "../_components/TableSkeleton";
-import { ReviewsTable } from "./_components/ReviewsTable";
+import { ReviewsList } from "./_components/ReviewsList";
 
 export const metadata = { title: "Reviews" };
 
@@ -26,7 +27,10 @@ export default async function ReviewsPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const params = await searchParams;
+  const [params, { view, pageSize }] = await Promise.all([
+    searchParams,
+    readListPreferences("admin"),
+  ]);
 
   return (
     <>
@@ -34,9 +38,11 @@ export default async function ReviewsPage({
       <ListToolbar
         searchLabel="Search text, course or learner"
         filters={FILTERS}
+        area="admin"
+        view={view}
       />
-      <Suspense fallback={<TableSkeleton />}>
-        <ReviewsTable searchParams={params} />
+      <Suspense fallback={<ListSkeleton view={view} />}>
+        <ReviewsList searchParams={params} view={view} pageSize={pageSize} />
       </Suspense>
     </>
   );

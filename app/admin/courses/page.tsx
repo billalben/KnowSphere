@@ -2,15 +2,16 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/PageHeader";
+import { ListSkeleton } from "@/components/list/ListSkeleton";
+import { ListToolbar } from "@/components/list/ListToolbar";
 import { buttonVariants } from "@/components/ui/button";
 import { formatEnumLabel } from "@/lib/format/enum-label";
 import { CourseStatus } from "@/lib/generated/prisma/enums";
 import type { SearchParams } from "@/lib/list-params";
+import { readListPreferences } from "@/lib/read-list-preferences";
 
-import { ListToolbar } from "../_components/ListToolbar";
-import { TableSkeleton } from "../_components/TableSkeleton";
 import { CleanupOrphansButton } from "./_components/CleanupOrphansButton";
-import { CoursesTable } from "./_components/CoursesTable";
+import { CoursesList } from "./_components/CoursesList";
 
 export const metadata = { title: "Courses" };
 
@@ -31,7 +32,10 @@ export default async function CoursesPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const params = await searchParams;
+  const [params, { view, pageSize }] = await Promise.all([
+    searchParams,
+    readListPreferences("admin"),
+  ]);
 
   return (
     <>
@@ -46,9 +50,14 @@ export default async function CoursesPage({
           </>
         }
       />
-      <ListToolbar searchLabel="Search by title" filters={FILTERS} />
-      <Suspense fallback={<TableSkeleton />}>
-        <CoursesTable searchParams={params} />
+      <ListToolbar
+        searchLabel="Search by title"
+        filters={FILTERS}
+        area="admin"
+        view={view}
+      />
+      <Suspense fallback={<ListSkeleton view={view} />}>
+        <CoursesList searchParams={params} view={view} pageSize={pageSize} />
       </Suspense>
     </>
   );

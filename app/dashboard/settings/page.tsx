@@ -1,6 +1,8 @@
 import { SettingsIcon } from "lucide-react";
 
 import { getMyCertificateVisibility } from "@/app/data/user/get-my-certificate-visibility";
+import { ListPreferencesCard } from "@/components/list/ListPreferencesCard";
+import { readListPreferences } from "@/lib/read-list-preferences";
 
 import { CertificateVisibilityCard } from "./_components/CertificateVisibilityCard";
 
@@ -9,7 +11,10 @@ export const metadata = {
 };
 
 export default async function SettingsPage() {
-  const showCertificatesPublicly = await getMyCertificateVisibility();
+  const [showCertificatesPublicly, listPreferences] = await Promise.all([
+    getMyCertificateVisibility(),
+    readListPreferences("learner"),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -30,6 +35,13 @@ export default async function SettingsPage() {
         <CertificateVisibilityCard
           initialValue={showCertificatesPublicly}
         />
+      </div>
+
+      <div className="space-y-4">
+        <h2 className="pt-2 text-sm font-semibold tracking-wider text-muted-foreground uppercase">
+          Display
+        </h2>
+        <ListPreferencesCard area="learner" {...listPreferences} />
       </div>
     </div>
   );

@@ -7,8 +7,8 @@ export interface NavItem {
 }
 
 export interface SidebarNav {
-  brand: string;
-  homeUrl: string;
+  /** Marks the area beside the logo, for example "Admin". */
+  badge?: string;
   main: NavItem[];
   /** Pinned to the bottom of the sidebar. */
   secondary?: NavItem[];

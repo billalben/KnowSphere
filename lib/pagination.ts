@@ -40,3 +40,33 @@ export function normalizePagination(
     take: safePageSize,
   };
 }
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/**
+ * Loads one page of a list. A page past the end gives the last one, which
+ * happens after deleting the only row on it.
+ */
+export async function findPage<T>(
+  input: PaginationInput,
+  count: () => PromiseLike<number>,
+  find: (range: { skip: number; take: number }) => PromiseLike<T[]>,
+): Promise<Page<T>> {
+  const { page, pageSize, skip, take } = normalizePagination(input);
+  const [total, items] = await Promise.all([count(), find({ skip, take })]);
+
+  const lastPage = Math.max(1, Math.ceil(total / pageSize));
+  if (page <= lastPage) return { items, total, page, pageSize };
+
+  return {
+    items: await find({ skip: (lastPage - 1) * pageSize, take }),
+    total,
+    page: lastPage,
+    pageSize,
+  };
+}
