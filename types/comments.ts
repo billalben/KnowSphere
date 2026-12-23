@@ -1,3 +1,5 @@
+import type { Page } from "@/lib/pagination";
+
 export type tCommentAuthor = {
   id: string;
   name: string;
@@ -16,12 +18,6 @@ export type tLessonCommentView = {
   replyCount: number;
 };
 
-export type tCommentPage = {
-  items: tLessonCommentView[];
-  total: number;
-  page: number;
-  pageSize: number;
-  hasMore: boolean;
-};
+export type tCommentPage = Page<tLessonCommentView>;
 
 export type tCommentSort = "oldest" | "newest";

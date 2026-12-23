@@ -82,6 +82,8 @@ Notes for OpenCode sessions working in this repo.
 - **Server actions** sit beside their route, never in `_components/`: one file is `actions.ts`, several are `_actions/<topic>.ts`. Rate-limit them with `createActionGuard` (`lib/action-guard.ts`).
 - **Files in `lib/` are kebab-case**; display formatting goes in `lib/format/` (duration, date, price, slug, initials, enum labels). Check there before writing a helper.
 - **Deleting** something in the admin uses `ConfirmDeleteDialog`, not a separate page.
+- **Lists** share one design: build them from `components/list/` (`ListToolbar`, `ViewSwitch`, `ListTable`, `ListCard`, `RowMenu`, `ListPagination`, `ListSkeleton`). Pages read `page` with `readPage` and the saved view and page size with `readListPreferences("admin" | "learner")`; fetchers take `{ page, pageSize }` and use `findPage` (`lib/pagination.ts`). End every `orderBy` with `id`, or rows can repeat across pages. Never hard-code a page size.
+- **Lists inside a page** (comments) pass `onPageChange` to `ListPagination` instead of using links. A list below the top of its page passes `anchor`, and `param` when the page has a second list.
 - **Demo content**: `pnpm db:seed` (`prisma/seed.ts`) only adds missing rows; `--refresh-dates` moves demo activity to today.
 - **Page titles**: export only the page's own name (`title: "Reviews"`); the root and admin layouts add the site name. Share images come from `renderShareImage` (`lib/share-image.tsx`).
 - **Accessibility**: every page has one `h1`, icon-only buttons and selects need an `aria-label`, and heading levels don't skip.

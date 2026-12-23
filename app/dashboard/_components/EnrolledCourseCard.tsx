@@ -10,17 +10,15 @@ import type { tEnrolledCourse } from "@/app/data/user/get-my-enrolled-courses";
 import { formatDuration } from "@/lib/format/duration";
 import { formatEnumLabel } from "@/lib/format/enum-label";
 
+import { getCourseAction, isCourseCompleted } from "../_lib/enrolled-course";
+
 interface EnrolledCourseCardProps {
   course: tEnrolledCourse;
 }
 
 export function EnrolledCourseCard({ course }: EnrolledCourseCardProps) {
-  const isCompleted =
-    course.lessonsCount > 0 && course.completedCount === course.lessonsCount;
-  const continueHref =
-    course.resumeLesson && !isCompleted
-      ? `/dashboard/courses/${course.slug}/${course.resumeLesson.id}`
-      : `/dashboard/courses/${course.slug}`;
+  const isCompleted = isCourseCompleted(course);
+  const action = getCourseAction(course);
   const chapterWord = course.chaptersCount === 1 ? "chapter" : "chapters";
 
   return (
@@ -67,17 +65,13 @@ export function EnrolledCourseCard({ course }: EnrolledCourseCardProps) {
             total={course.lessonsCount}
           />
           <Link
-            href={continueHref}
+            href={action.href}
             className={buttonVariants({
               variant: isCompleted ? "outline" : "default",
               className: "w-full",
             })}
           >
-            {isCompleted
-              ? "View course"
-              : course.completedCount > 0
-                ? "Continue"
-                : "Start course"}
+            {action.label}
             <ArrowRightIcon className="size-4" />
           </Link>
         </div>

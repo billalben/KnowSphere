@@ -3,6 +3,9 @@ export type PaginationInput = {
   pageSize?: number;
 };
 
+/** Asking for this page gives the last one, however many there are. */
+export const LAST_PAGE = 1_000_000;
+
 export type Pagination = {
   page: number;
   pageSize: number;
@@ -67,6 +70,21 @@ export async function findPage<T>(
     items: await find({ skip: (lastPage - 1) * pageSize, take }),
     total,
     page: lastPage,
+    pageSize,
+  };
+}
+
+/** One page of a list that is already loaded in full. */
+export function slicePage<T>(all: T[], input: PaginationInput): Page<T> {
+  const { page, pageSize } = normalizePagination(input);
+  const lastPage = Math.max(1, Math.ceil(all.length / pageSize));
+  const safePage = Math.min(page, lastPage);
+  const start = (safePage - 1) * pageSize;
+
+  return {
+    items: all.slice(start, start + pageSize),
+    total: all.length,
+    page: safePage,
     pageSize,
   };
 }

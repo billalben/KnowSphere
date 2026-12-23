@@ -55,7 +55,7 @@ export async function getRepliesPageAction({
 }: {
   commentId: string;
   page: number;
-  pageSize: number;
+  pageSize?: number;
 }): Promise<tApiResponse<tCommentPage | null>> {
   const session = await requireUser();
 

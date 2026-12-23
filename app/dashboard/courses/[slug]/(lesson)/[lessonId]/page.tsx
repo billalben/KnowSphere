@@ -6,7 +6,7 @@ import { getLearningTitle } from "@/app/data/user/get-learning-title";
 import { getLessonComments } from "@/app/data/user/get-lesson-comments";
 import { getLessonQuizForUser } from "@/app/data/user/get-lesson-quiz";
 import { requireUser } from "@/app/data/user/require-user";
-import { COMMENT_PAGE_SIZE } from "@/lib/constants/comments";
+import { readListPreferences } from "@/lib/read-list-preferences";
 
 import { LessonCompletionProvider } from "./_components/LessonCompletion";
 import { LessonNav } from "./_components/LessonNav";
@@ -46,14 +46,15 @@ export default async function LessonPlayerPage({ params }: PageParams) {
     lessons.find((lesson) => !lesson.completed && lesson.id !== lessonId)?.id ??
     null;
 
-  const session = await requireUser();
+  const [session, { pageSize }] = await Promise.all([
+    requireUser(),
+    readListPreferences("learner"),
+  ]);
   const [initialComments, quiz] = await Promise.all([
     getLessonComments({
       lessonId: currentLesson.id,
       viewerId: session.user.id,
-      page: 1,
-      pageSize: COMMENT_PAGE_SIZE,
-      sort: "oldest",
+      pageSize,
     }),
     getLessonQuizForUser({ lessonId: currentLesson.id }),
   ]);

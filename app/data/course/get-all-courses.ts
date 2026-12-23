@@ -2,11 +2,8 @@ import "server-only";
 
 import type { Prisma } from "@/lib/generated/prisma/client";
 import prisma from "@/lib/prisma";
-import { normalizePagination } from "@/lib/pagination";
+import { findPage, type Page } from "@/lib/pagination";
 import { getDownloadUrls } from "@/lib/s3/get-download-url";
-
-export const COURSE_CATALOG_PAGE_SIZE = 12;
-const MAX_PAGE_SIZE = 48;
 
 export type tCourseLevel = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
 export type tCourseStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
@@ -41,14 +38,6 @@ export type tCourseSort =
 
 export type tCourseLevelFilter = "All" | "Beginner" | "Intermediate" | "Advanced";
 
-export type tCourseCatalogPage = {
-  items: tCourse[];
-  total: number;
-  page: number;
-  pageSize: number;
-  hasMore: boolean;
-};
-
 /** Sorted from aggregates, which Prisma can't do in a course query. */
 type tComputedSort = "popular" | "rating";
 
@@ -62,6 +51,27 @@ const ORDER_BY: Record<
   "duration-asc": [{ duration: "asc" }, { id: "asc" }],
   "duration-desc": [{ duration: "desc" }, { id: "desc" }],
 };
+
+const COURSE_SELECT = {
+  id: true,
+  title: true,
+  smallDesc: true,
+  duration: true,
+  level: true,
+  status: true,
+  priceCents: true,
+  fileKey: true,
+  slug: true,
+  createdAt: true,
+  updatedAt: true,
+  categories: {
+    select: { id: true, name: true, slug: true },
+    orderBy: { name: "asc" },
+  },
+  courseChapters: {
+    select: { lessons: { select: { id: true } } },
+  },
+} satisfies Prisma.CourseSelect;
 
 /** Every matching course id, best first. Ties go to the newest course. */
 async function getRankedCourseIds(
@@ -118,8 +128,8 @@ export async function getCoursesPage({
   category = "",
   level = "All",
   sort = "newest",
-  page = 1,
-  pageSize = COURSE_CATALOG_PAGE_SIZE,
+  page,
+  pageSize,
 }: {
   q?: string;
   /** Category slug. Empty means every category. */
@@ -128,17 +138,7 @@ export async function getCoursesPage({
   sort?: tCourseSort;
   page?: number;
   pageSize?: number;
-} = {}): Promise<tCourseCatalogPage> {
-  const {
-    page: safePage,
-    pageSize: safePageSize,
-    skip,
-    take,
-  } = normalizePagination(
-    { page, pageSize },
-    { defaultPageSize: COURSE_CATALOG_PAGE_SIZE, maxPageSize: MAX_PAGE_SIZE },
-  );
-
+} = {}): Promise<Page<tCourse>> {
   const query = q.trim();
   const where: Prisma.CourseWhereInput = {
     status: "PUBLISHED",
@@ -156,51 +156,30 @@ export async function getCoursesPage({
       : {}),
   };
 
-  const rankedPageIds =
-    sort === "popular" || sort === "rating"
-      ? (await getRankedCourseIds(where, sort)).slice(skip, skip + take)
-      : null;
+  const { items: rows, ...pageInfo } = await findPage(
+    { page, pageSize },
+    () => prisma.course.count({ where }),
+    async (range) => {
+      if (sort !== "popular" && sort !== "rating") {
+        return prisma.course.findMany({
+          where,
+          orderBy: ORDER_BY[sort] ?? ORDER_BY.newest,
+          ...range,
+          select: COURSE_SELECT,
+        });
+      }
 
-  const pageQuery: Pick<
-    Prisma.CourseFindManyArgs,
-    "where" | "orderBy" | "skip" | "take"
-  > =
-    sort === "popular" || sort === "rating"
-      ? { where: { ...where, id: { in: rankedPageIds ?? [] } } }
-      : { where, orderBy: ORDER_BY[sort] ?? ORDER_BY.newest, skip, take };
-
-  const [total, unorderedRows] = await Promise.all([
-    prisma.course.count({ where }),
-    prisma.course.findMany({
-      ...pageQuery,
-      select: {
-        id: true,
-        title: true,
-        smallDesc: true,
-        duration: true,
-        level: true,
-        status: true,
-        priceCents: true,
-        fileKey: true,
-        slug: true,
-        createdAt: true,
-        updatedAt: true,
-        categories: {
-          select: { id: true, name: true, slug: true },
-          orderBy: { name: "asc" },
-        },
-        courseChapters: {
-          select: { lessons: { select: { id: true } } },
-        },
-      },
-    }),
-  ]);
-
-  const rows = rankedPageIds
-    ? unorderedRows.toSorted(
-        (a, b) => rankedPageIds.indexOf(a.id) - rankedPageIds.indexOf(b.id),
-      )
-    : unorderedRows;
+      const ids = (await getRankedCourseIds(where, sort)).slice(
+        range.skip,
+        range.skip + range.take,
+      );
+      const courses = await prisma.course.findMany({
+        where: { ...where, id: { in: ids } },
+        select: COURSE_SELECT,
+      });
+      return courses.toSorted((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+    },
+  );
   const courseIds = rows.map((row) => row.id);
 
   const [imageUrls, ratingRows] = await Promise.all([
@@ -254,11 +233,5 @@ export async function getCoursesPage({
     };
   });
 
-  return {
-    items,
-    total,
-    page: safePage,
-    pageSize: safePageSize,
-    hasMore: safePage * safePageSize < total,
-  };
+  return { ...pageInfo, items };
 }

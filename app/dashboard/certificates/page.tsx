@@ -1,33 +1,42 @@
 import { Suspense } from "react";
 
-import { getMyCertificates } from "@/app/data/user/get-my-certificates";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { ListSkeleton } from "@/components/list/ListSkeleton";
+import { ViewSwitch } from "@/components/list/ViewSwitch";
+import { readPage, type SearchParams } from "@/lib/list-params";
+import { readListPreferences } from "@/lib/read-list-preferences";
 
 import { CertificatesList } from "./_components/CertificatesList";
-import { CertificatesListSkeleton } from "./_components/CertificatesListSkeleton";
 
 export const metadata = {
   title: "My Certificates",
   description: "Certificates you have earned by completing courses.",
 };
 
-export default function MyCertificatesPage() {
-  return (
-    <div className="flex flex-1 flex-col space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">My Certificates</h1>
-        <p className="text-sm text-muted-foreground">
-          Share your certificates with anyone using the public link.
-        </p>
-      </div>
+export default async function MyCertificatesPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const [params, { view, pageSize }] = await Promise.all([
+    searchParams,
+    readListPreferences("learner"),
+  ]);
 
-      <Suspense fallback={<CertificatesListSkeleton />}>
-        <CertificatesSection />
+  return (
+    <div className="flex flex-1 flex-col gap-2">
+      <PageHeader
+        title="My Certificates"
+        description="Share your certificates with anyone using the public link."
+        actions={<ViewSwitch area="learner" view={view} />}
+      />
+      <Suspense fallback={<ListSkeleton view={view} />}>
+        <CertificatesList
+          page={readPage(params)}
+          view={view}
+          pageSize={pageSize}
+        />
       </Suspense>
     </div>
   );
-}
-
-async function CertificatesSection() {
-  const certificates = await getMyCertificates();
-  return <CertificatesList certificates={certificates} />;
 }

@@ -1,29 +1,38 @@
 import Link from "next/link";
 import { BookOpenIcon } from "lucide-react";
 
-import {
-  getMyEnrolledCourses,
-  type tEnrolledCourse,
-} from "@/app/data/user/get-my-enrolled-courses";
+import { getMyEnrolledCourses } from "@/app/data/user/get-my-enrolled-courses";
 import { EmptyState } from "@/components/general/EmptyState";
+import { ViewSwitch } from "@/components/list/ViewSwitch";
 import { buttonVariants } from "@/components/ui/button";
+import { readPage, readParam, type SearchParams } from "@/lib/list-params";
+import { slicePage } from "@/lib/pagination";
+import { readListPreferences } from "@/lib/read-list-preferences";
 
 import { ContinueLearningCard } from "./_components/ContinueLearningCard";
 import { EnrolledCoursesList } from "./_components/EnrolledCoursesList";
 import { EnrolledCoursesTabs } from "./_components/EnrolledCoursesTabs";
 import { LearningStats } from "./_components/LearningStats";
+import { COURSE_TABS } from "./_lib/course-tabs";
+import { isCourseCompleted } from "./_lib/enrolled-course";
 
 export const metadata = {
   title: "My Learning",
   description: "Pick up where you left off.",
 };
 
-function isCompleted(course: tEnrolledCourse) {
-  return course.lessonsCount > 0 && course.completedCount === course.lessonsCount;
-}
+const COURSES_ANCHOR = "courses";
 
-export default async function DashboardPage() {
-  const courses = await getMyEnrolledCourses();
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const [params, { view, pageSize }, courses] = await Promise.all([
+    searchParams,
+    readListPreferences("learner"),
+    getMyEnrolledCourses(),
+  ]);
 
   if (courses.length === 0) {
     return (
@@ -41,10 +50,13 @@ export default async function DashboardPage() {
     );
   }
 
-  const completed = courses.filter(isCompleted);
-  const inProgress = courses.filter((course) => !isCompleted(course));
+  const completed = courses.filter(isCourseCompleted);
+  const inProgress = courses.filter((course) => !isCourseCompleted(course));
   // Courses arrive with the latest activity first.
   const current = inProgress.find((course) => course.resumeLesson);
+  const tab =
+    COURSE_TABS.find((value) => value === readParam(params, "tab")) ??
+    (inProgress.length > 0 ? "in-progress" : "completed");
 
   return (
     <div className="space-y-8">
@@ -70,7 +82,7 @@ export default async function DashboardPage() {
         ]}
       />
 
-      <section className="space-y-4">
+      <section id={COURSES_ANCHOR} className="scroll-mt-4 space-y-4">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-xl font-semibold tracking-tight">Your courses</h2>
           <Link
@@ -81,21 +93,25 @@ export default async function DashboardPage() {
           </Link>
         </div>
         <EnrolledCoursesTabs
+          tab={tab}
           inProgressCount={inProgress.length}
           completedCount={completed.length}
-          inProgress={
-            <EnrolledCoursesList
-              courses={inProgress}
-              emptyText="You have finished every course you started."
-            />
-          }
-          completed={
-            <EnrolledCoursesList
-              courses={completed}
-              emptyText="Courses you finish show up here."
-            />
-          }
-        />
+          actions={<ViewSwitch area="learner" view={view} />}
+        >
+          <EnrolledCoursesList
+            courses={slicePage(tab === "completed" ? completed : inProgress, {
+              page: readPage(params),
+              pageSize,
+            })}
+            view={view}
+            emptyText={
+              tab === "completed"
+                ? "Courses you finish show up here."
+                : "You have finished every course you started."
+            }
+            anchor={COURSES_ANCHOR}
+          />
+        </EnrolledCoursesTabs>
       </section>
     </div>
   );

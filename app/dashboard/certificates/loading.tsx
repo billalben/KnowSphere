@@ -1,6 +1,5 @@
+import { ListSkeleton } from "@/components/list/ListSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
-
-import { CertificatesListSkeleton } from "./_components/CertificatesListSkeleton";
 
 export default function CertificatesLoading() {
   return (
@@ -9,7 +8,7 @@ export default function CertificatesLoading() {
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-80 max-w-full" />
       </div>
-      <CertificatesListSkeleton />
+      <ListSkeleton view="cards" />
     </div>
   );
 }

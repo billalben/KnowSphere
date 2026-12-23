@@ -8,11 +8,9 @@ export const SORTS = [
   "duration-asc",
   "duration-desc",
 ] as const;
-export const VIEWS = ["grid", "list"] as const;
 
 export type LevelFilter = (typeof LEVELS)[number];
 export type SortKey = (typeof SORTS)[number];
-export type ViewMode = (typeof VIEWS)[number];
 
 const SORT_LABELS: Record<SortKey, string> = {
   newest: "Newest",
@@ -33,5 +31,3 @@ export const SORT_OPTIONS = SORTS.map((value) => ({
   value,
   label: SORT_LABELS[value],
 }));
-
-export const DEFAULT_VIEW: ViewMode = "grid";

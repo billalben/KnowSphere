@@ -32,9 +32,15 @@ Open the [sign-in page](https://knowsphere.billalbenz.com/login) and pick a demo
 | --- | --- |
 | ![Learner dashboard with a course to continue](docs/screenshots/dashboard.jpg) | ![Admin dashboard with revenue and enrollment charts](docs/screenshots/admin.jpg) |
 
-![Course page with price, facts and instructor](docs/screenshots/course.jpg)
+| Course page | Admin list |
+| --- | --- |
+| ![Course page with price, facts and instructor](docs/screenshots/course.jpg) | ![Admin user list as a table with filters and page numbers](docs/screenshots/lists.jpg) |
 
 ## Features
+
+**Everywhere**
+
+- Course, certificate and admin lists open as a table or as cards. The view and the number of rows per page are remembered.
 
 **Learners**
 

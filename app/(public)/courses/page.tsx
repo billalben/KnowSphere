@@ -2,14 +2,12 @@ import { Suspense } from "react";
 
 import { getCoursesPage } from "@/app/data/course/get-all-courses";
 import { getCourseCategories } from "@/app/data/course/get-course-categories";
+import { readPage, readParam, type SearchParams } from "@/lib/list-params";
+import { readListPreferences } from "@/lib/read-list-preferences";
+
 import { CoursesExplorer } from "./_components/CoursesExplorer";
 import { CoursesExplorerSkeleton } from "./_components/CoursesExplorerSkeleton";
-import {
-  LEVELS,
-  SORTS,
-  type LevelFilter,
-  type SortKey,
-} from "./_lib/courses-filters";
+import { LEVELS, SORTS } from "./_lib/courses-filters";
 
 export const metadata = {
   title: "Courses",
@@ -17,33 +15,25 @@ export const metadata = {
     "Browse our published courses and start learning something new today.",
 };
 
-interface PublicCoursesPageProps {
-  searchParams: Promise<{
-    q?: string;
-    category?: string;
-    level?: string;
-    sort?: string;
-    page?: string;
-  }>;
-}
-
 export default async function PublicCoursesPage({
   searchParams,
-}: PublicCoursesPageProps) {
-  const params = await searchParams;
-
-  const q = typeof params.q === "string" ? params.q : "";
-  const category = typeof params.category === "string" ? params.category : "";
-  const level = LEVELS.includes(params.level as LevelFilter)
-    ? (params.level as LevelFilter)
-    : "All";
-  const sort = SORTS.includes(params.sort as SortKey)
-    ? (params.sort as SortKey)
-    : "newest";
-  const page = Number.parseInt(params.page ?? "1", 10);
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const [params, { view, pageSize }] = await Promise.all([
+    searchParams,
+    readListPreferences("learner"),
+  ]);
 
   const [catalog, categories] = await Promise.all([
-    getCoursesPage({ q, category, level, sort, page }),
+    getCoursesPage({
+      q: readParam(params, "q"),
+      category: readParam(params, "category"),
+      level: LEVELS.find((level) => level === readParam(params, "level")),
+      sort: SORTS.find((sort) => sort === readParam(params, "sort")),
+      page: readPage(params),
+      pageSize,
+    }),
     getCourseCategories(),
   ]);
 
@@ -59,7 +49,11 @@ export default async function PublicCoursesPage({
       </header>
 
       <Suspense fallback={<CoursesExplorerSkeleton />}>
-        <CoursesExplorer catalog={catalog} categories={categories} />
+        <CoursesExplorer
+          catalog={catalog}
+          categories={categories}
+          view={view}
+        />
       </Suspense>
     </div>
   );

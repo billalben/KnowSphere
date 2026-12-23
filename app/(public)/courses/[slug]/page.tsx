@@ -8,8 +8,9 @@ import {
 import { isCourseWishlisted } from "@/app/data/course/get-wishlist-state";
 import { checkIfCourseBought } from "@/app/data/user/user-is-enrolled";
 import { getOptionalSession } from "@/app/(public)/_lib/get-optional-session";
-import { REVIEW_PAGE_SIZE } from "@/lib/constants/reviews";
+import { readPage, type SearchParams } from "@/lib/list-params";
 import prisma from "@/lib/prisma";
+import { readListPreferences } from "@/lib/read-list-preferences";
 import { CoverImage } from "./_components/CoverImage";
 import { CourseCurriculum } from "./_components/CourseCurriculum";
 import { CourseHeader } from "./_components/CourseHeader";
@@ -18,8 +19,11 @@ import { CourseSummaryCard } from "./_components/CourseSummaryCard";
 import { DescriptionSection } from "./_components/DescriptionSection";
 import { MobileEnrollBar } from "./_components/MobileEnrollBar";
 
+const REVIEWS_PAGE_PARAM = "reviews";
+
 interface CoursePageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<SearchParams>;
 }
 
 export async function generateMetadata({
@@ -41,8 +45,15 @@ export async function generateMetadata({
   };
 }
 
-export default async function CourseDetailPage({ params }: CoursePageProps) {
-  const { slug } = await params;
+export default async function CourseDetailPage({
+  params,
+  searchParams,
+}: CoursePageProps) {
+  const [{ slug }, query, { pageSize }] = await Promise.all([
+    params,
+    searchParams,
+    readListPreferences("learner"),
+  ]);
   const course = await getCourseBySlug(slug);
 
   const session = await getOptionalSession();
@@ -73,10 +84,9 @@ export default async function CourseDetailPage({ params }: CoursePageProps) {
           select: { verificationCode: true },
         })
       : Promise.resolve(null),
-    getCourseReviews({
-      courseId: course.id,
-      page: 1,
-      pageSize: REVIEW_PAGE_SIZE,
+    getCourseReviews(course.id, {
+      page: readPage(query, REVIEWS_PAGE_PARAM),
+      pageSize,
     }),
     currentUserId
       ? prisma.courseReview.findUnique({
@@ -147,10 +157,9 @@ export default async function CourseDetailPage({ params }: CoursePageProps) {
             courseId={course.id}
             isEnrolled={isEnrolled}
             currentUserId={currentUserId}
-            initialReviews={reviewsPage.items}
-            initialTotal={reviewsPage.total}
-            initialAvg={aggregate.avg}
-            initialCount={aggregate.count}
+            reviews={reviewsPage}
+            pageParam={REVIEWS_PAGE_PARAM}
+            averageRating={aggregate.avg}
             myReview={myReview}
           />
         </div>

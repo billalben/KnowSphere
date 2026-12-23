@@ -3,22 +3,20 @@
 import { useTransition } from "react";
 import { useQueryStates, debounce } from "nuqs";
 
-import {
-  type tCourseCatalogPage,
-} from "@/app/data/course/get-all-courses";
+import type { tCourse } from "@/app/data/course/get-all-courses";
 import type { tCourseCategory } from "@/app/data/course/get-course-categories";
 import { CourseCard } from "./CourseCard";
-import { CourseListRow } from "./CourseListRow";
-import { useViewMode } from "../_hooks/use-view-mode";
+import { CoursesTable } from "./CoursesTable";
 import {
   LEVEL_OPTIONS,
   SORT_OPTIONS,
   type LevelFilter,
   type SortKey,
-  type ViewMode,
 } from "../_lib/courses-filters";
 import { coursesSearchParams } from "../_lib/courses-search-params";
 import { EmptyState } from "@/components/general/EmptyState";
+import { ListPagination } from "@/components/list/ListPagination";
+import { ViewSwitch } from "@/components/list/ViewSwitch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -28,22 +26,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import type { ListView } from "@/lib/list-preferences";
+import type { Page } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 import {
   BookOpenIcon,
   Loader2Icon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  LayoutGridIcon,
-  RowsIcon,
   SearchIcon,
   XIcon,
 } from "lucide-react";
 
 interface CoursesExplorerProps {
-  catalog: tCourseCatalogPage;
+  catalog: Page<tCourse>;
   categories: tCourseCategory[];
+  view: ListView;
 }
 
 /** Select items can't have an empty value, so "no category" needs its own. */
@@ -56,9 +52,13 @@ function findLabel<T extends string>(
   return options.find((o) => o.value === value)?.label ?? value;
 }
 
-export function CoursesExplorer({ catalog, categories }: CoursesExplorerProps) {
+export function CoursesExplorer({
+  catalog,
+  categories,
+  view,
+}: CoursesExplorerProps) {
   const [isLoading, startTransition] = useTransition();
-  const [{ q, category, level, sort, page }, setParams] = useQueryStates(
+  const [{ q, category, level, sort }, setParams] = useQueryStates(
     coursesSearchParams,
     {
       history: "replace",
@@ -67,20 +67,11 @@ export function CoursesExplorer({ catalog, categories }: CoursesExplorerProps) {
     },
   );
 
-  const [view, setView] = useViewMode();
-
   const hasFilters = q !== "" || category !== "" || level !== "All";
   const topicOptions = [
     { value: ALL_TOPICS, label: "All topics" },
     ...categories.map(({ slug, name }) => ({ value: slug, label: name })),
   ];
-  const totalPages = Math.max(1, Math.ceil(catalog.total / catalog.pageSize));
-  const showingStart =
-    catalog.total === 0 ? 0 : (catalog.page - 1) * catalog.pageSize + 1;
-  const showingEnd = Math.min(
-    catalog.page * catalog.pageSize,
-    catalog.total,
-  );
 
   function handleQueryChange(value: string) {
     setParams({ q: value, page: null }, { limitUrlUpdates: debounce(300) });
@@ -106,18 +97,8 @@ export function CoursesExplorer({ catalog, categories }: CoursesExplorerProps) {
     }
   }
 
-  function goToPage(next: number) {
-    if (next < 1 || next > totalPages || next === page) return;
-    setParams({ page: next <= 1 ? null : next });
-  }
-
   function resetFilters() {
     setParams({ q: null, category: null, level: null, page: null });
-  }
-
-  function handleViewChange(value: string[]) {
-    const next = value[0];
-    if (next === "grid" || next === "list") setView(next as ViewMode);
   }
 
   function renderClearFiltersAction() {
@@ -141,20 +122,12 @@ export function CoursesExplorer({ catalog, categories }: CoursesExplorerProps) {
       );
     }
 
-    if (view === "grid") {
-      return (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {catalog.items.map((course) => (
-            <CourseCard key={course.id} course={course} />
-          ))}
-        </div>
-      );
-    }
+    if (view === "table") return <CoursesTable courses={catalog.items} />;
 
     return (
-      <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {catalog.items.map((course) => (
-          <CourseListRow key={course.id} course={course} />
+          <CourseCard key={course.id} course={course} />
         ))}
       </div>
     );
@@ -259,53 +232,21 @@ export function CoursesExplorer({ catalog, categories }: CoursesExplorerProps) {
             </SelectContent>
           </Select>
 
-          <ToggleGroup
-            value={[view]}
-            onValueChange={handleViewChange}
-            variant="outline"
-            spacing={0}
-            aria-label="View mode"
-          >
-            <ToggleGroupItem value="grid" aria-label="Grid view">
-              <LayoutGridIcon />
-            </ToggleGroupItem>
-            <ToggleGroupItem value="list" aria-label="List view">
-              <RowsIcon />
-            </ToggleGroupItem>
-          </ToggleGroup>
+          {hasFilters ? (
+            <Button variant="ghost" onClick={resetFilters}>
+              <XIcon />
+              Clear
+            </Button>
+          ) : null}
+
+          <ViewSwitch area="learner" view={view} className="ml-auto" />
         </div>
       </div>
 
-      <div className="flex min-h-8 items-center justify-between text-sm text-muted-foreground">
-        <h2 className="sr-only">Results</h2>
-        <p role="status">
-          {catalog.total === 0 ? (
-            "No courses found"
-          ) : (
-            <>
-              Showing{" "}
-              <span className="font-medium text-foreground tabular-nums">
-                {showingStart}
-              </span>
-              –
-              <span className="font-medium text-foreground tabular-nums">
-                {showingEnd}
-              </span>{" "}
-              of{" "}
-              <span className="font-medium text-foreground tabular-nums">
-                {catalog.total}
-              </span>{" "}
-              {catalog.total === 1 ? "course" : "courses"}
-            </>
-          )}
-        </p>
-        {hasFilters ? (
-          <Button variant="ghost" size="sm" onClick={resetFilters}>
-            <XIcon />
-            Clear filters
-          </Button>
-        ) : null}
-      </div>
+      <h2 className="sr-only">Results</h2>
+      <p role="status" className="sr-only">
+        {catalog.total === 0 ? "No courses found" : null}
+      </p>
 
       <div
         aria-busy={isLoading}
@@ -317,31 +258,12 @@ export function CoursesExplorer({ catalog, categories }: CoursesExplorerProps) {
         {renderResults()}
       </div>
 
-      {totalPages > 1 ? (
-        <div className="flex items-center justify-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => goToPage(catalog.page - 1)}
-            disabled={catalog.page <= 1}
-          >
-            <ChevronLeftIcon className="size-4" />
-            Previous
-          </Button>
-          <span className="text-sm text-muted-foreground tabular-nums">
-            Page {catalog.page} of {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => goToPage(catalog.page + 1)}
-            disabled={!catalog.hasMore}
-          >
-            Next
-            <ChevronRightIcon className="size-4" />
-          </Button>
-        </div>
-      ) : null}
+      <ListPagination
+        page={catalog.page}
+        pageSize={catalog.pageSize}
+        total={catalog.total}
+        noun={["course", "courses"]}
+      />
     </div>
   );
 }

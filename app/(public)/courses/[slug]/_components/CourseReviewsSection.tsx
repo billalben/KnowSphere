@@ -1,24 +1,28 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { StarIcon } from "lucide-react";
 
 import { ReviewForm } from "./ReviewForm";
 import { ReviewItem } from "./ReviewItem";
 import { EmptyState } from "@/components/general/EmptyState";
+import { ListPagination } from "@/components/list/ListPagination";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
+import type { Page } from "@/lib/pagination";
 import { type tCourseReviewView } from "@/types/course-reviews";
+
+const ANCHOR = "reviews";
 
 interface CourseReviewsSectionProps {
   courseId: string;
   isEnrolled: boolean;
   currentUserId: string | null;
-  initialReviews: tCourseReviewView[];
-  initialTotal: number;
-  initialAvg: number;
-  initialCount: number;
+  reviews: Page<tCourseReviewView>;
+  /** URL parameter that holds the page of reviews. */
+  pageParam: string;
+  averageRating: number;
   myReview: tCourseReviewView | null;
 }
 
@@ -26,69 +30,41 @@ export function CourseReviewsSection({
   courseId,
   isEnrolled,
   currentUserId,
-  initialReviews,
-  initialTotal,
-  initialAvg,
-  initialCount,
-  myReview: initialMyReview,
+  reviews,
+  pageParam,
+  averageRating,
+  myReview,
 }: CourseReviewsSectionProps) {
   const router = useRouter();
-  const [editing, setEditing] = useState<boolean>(false);
-  // Holds the most recent server-confirmed value of the current user's review
-  // after they submit or edit. It is layered on top of the server-rendered
-  // `initialMyReview` so the UI reflects the change immediately without
-  // waiting for the next server render.
-  const [optimisticMyReview, setOptimisticMyReview] =
-    useState<tCourseReviewView | null>(null);
+  const pathname = usePathname();
+  const [editing, setEditing] = useState(false);
+  const { items, page, pageSize, total } = reviews;
 
-  const [, startRefresh] = useTransition();
-
-  const myReview = optimisticMyReview ?? initialMyReview;
-
-  const mergedReviews = useMemo(() => {
-    if (!optimisticMyReview) return initialReviews;
-
-    const idx = initialReviews.findIndex((r) => r.id === optimisticMyReview.id);
-    if (idx === -1) {
-      return [optimisticMyReview, ...initialReviews];
-    }
-    const next = initialReviews.slice();
-    next[idx] = optimisticMyReview;
-    return next;
-  }, [initialReviews, optimisticMyReview]);
-
-  const isNewReview =
-    optimisticMyReview !== null &&
-    !initialReviews.some((r) => r.id === optimisticMyReview.id);
-
-  const total = initialTotal + (isNewReview ? 1 : 0);
-
-  function onReviewSubmitted(review: tCourseReviewView) {
-    setOptimisticMyReview(review);
+  function onReviewSubmitted() {
     setEditing(false);
-    startRefresh(() => {
-      router.refresh();
-    });
+    // A new review is the first one on the first page.
+    if (!myReview && page > 1) router.push(`${pathname}#${ANCHOR}`);
+    else router.refresh();
   }
 
   const showForm = isEnrolled && (editing || !myReview);
 
   return (
-    <section className="space-y-6">
+    <section id={ANCHOR} className="scroll-mt-24 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <h2 className="text-xl md:text-2xl font-semibold tracking-tight">
             Student Reviews
           </h2>
-          {initialCount > 0 ? (
+          {total > 0 ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <span className="text-base font-semibold text-foreground tabular-nums">
-                {initialAvg.toFixed(1)}
+                {averageRating.toFixed(1)}
               </span>
               <StarIcon className="size-4 fill-rating text-rating" />
               <span>·</span>
               <span>
-                {initialCount} {initialCount === 1 ? "review" : "reviews"}
+                {total} {total === 1 ? "review" : "reviews"}
               </span>
             </div>
           ) : null}
@@ -110,7 +86,7 @@ export function CourseReviewsSection({
         />
       ) : null}
 
-      {mergedReviews.length === 0 ? (
+      {total === 0 ? (
         <EmptyState
           icon={StarIcon}
           title="No reviews yet"
@@ -122,7 +98,7 @@ export function CourseReviewsSection({
         />
       ) : (
         <div className="rounded-xl border border-border bg-card">
-          {mergedReviews.map((review, idx) => (
+          {items.map((review, idx) => (
             <div key={review.id}>
               {idx > 0 ? <Separator /> : null}
               <div className="px-5">
@@ -134,13 +110,17 @@ export function CourseReviewsSection({
               </div>
             </div>
           ))}
-          {total > mergedReviews.length ? (
-            <div className="border-t border-border p-4 text-center text-xs text-muted-foreground">
-              Showing the most recent {mergedReviews.length} of {total} reviews.
-            </div>
-          ) : null}
         </div>
       )}
+
+      <ListPagination
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        noun={["review", "reviews"]}
+        param={pageParam}
+        anchor={ANCHOR}
+      />
     </section>
   );
 }

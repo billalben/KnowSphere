@@ -1,13 +1,11 @@
 import "server-only";
 
 import prisma from "@/lib/prisma";
-import { WISHLIST_PAGE_SIZE } from "@/lib/constants/wishlist";
-import { normalizePagination } from "@/lib/pagination";
+import type { Prisma } from "@/lib/generated/prisma/client";
+import { findPage, type Page, type PaginationInput } from "@/lib/pagination";
 import { getDownloadUrls } from "@/lib/s3/get-download-url";
 
 import { requireUser } from "./require-user";
-
-const MAX_PAGE_SIZE = 50;
 
 export type tWishlistCourse = {
   id: string;
@@ -31,77 +29,58 @@ export type tWishlistCourse = {
   savedAt: Date;
 };
 
-export type tWishlistPage = {
-  items: tWishlistCourse[];
-  total: number;
-  page: number;
-  pageSize: number;
-};
-
-export async function getMyWishlistCourses({
-  page = 1,
-  pageSize = WISHLIST_PAGE_SIZE,
-}: {
-  page?: number;
-  pageSize?: number;
-}): Promise<tWishlistPage> {
+export async function getMyWishlistCourses(
+  pagination: PaginationInput,
+): Promise<Page<tWishlistCourse>> {
   const session = await requireUser();
-  const { page: safePage, pageSize: safePageSize, skip, take } =
-    normalizePagination(
-      { page, pageSize },
-      { defaultPageSize: WISHLIST_PAGE_SIZE, maxPageSize: MAX_PAGE_SIZE },
-    );
+  const where = {
+    userId: session.user.id,
+    course: { status: "PUBLISHED" },
+  } satisfies Prisma.WishlistItemWhereInput;
 
-  const [rows, total] = await Promise.all([
-    prisma.wishlistItem.findMany({
-      where: {
-        userId: session.user.id,
-        course: { status: "PUBLISHED" },
-      },
-      orderBy: { createdAt: "desc" },
-      skip,
-      take,
-      select: {
-        id: true,
-        createdAt: true,
-        course: {
-          select: {
-            id: true,
-            slug: true,
-            title: true,
-            smallDesc: true,
-            duration: true,
-            level: true,
-            status: true,
-            priceCents: true,
-            fileKey: true,
-            createdAt: true,
-            updatedAt: true,
-            categories: {
-              select: { id: true, name: true, slug: true },
-              orderBy: { name: "asc" },
-            },
-            courseChapters: {
-              select: {
-                lessons: { select: { id: true } },
+  const { items: rows, ...page } = await findPage(
+    pagination,
+    () => prisma.wishlistItem.count({ where }),
+    (range) =>
+      prisma.wishlistItem.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        ...range,
+        select: {
+          id: true,
+          createdAt: true,
+          course: {
+            select: {
+              id: true,
+              slug: true,
+              title: true,
+              smallDesc: true,
+              duration: true,
+              level: true,
+              status: true,
+              priceCents: true,
+              fileKey: true,
+              createdAt: true,
+              updatedAt: true,
+              categories: {
+                select: { id: true, name: true, slug: true },
+                orderBy: { name: "asc" },
               },
-            },
-            courseReviews: { select: { rating: true } },
-            enrollment: {
-              where: { userId: session.user.id, status: "Active" },
-              select: { id: true },
+              courseChapters: {
+                select: {
+                  lessons: { select: { id: true } },
+                },
+              },
+              courseReviews: { select: { rating: true } },
+              enrollment: {
+                where: { userId: session.user.id, status: "Active" },
+                select: { id: true },
+              },
             },
           },
         },
-      },
-    }),
-    prisma.wishlistItem.count({
-      where: {
-        userId: session.user.id,
-        course: { status: "PUBLISHED" },
-      },
-    }),
-  ]);
+      }),
+  );
 
   const imageUrls = await getDownloadUrls(rows.map((r) => r.course.fileKey));
 
@@ -139,5 +118,5 @@ export async function getMyWishlistCourses({
     };
   });
 
-  return { items, total, page: safePage, pageSize: safePageSize };
+  return { ...page, items };
 }

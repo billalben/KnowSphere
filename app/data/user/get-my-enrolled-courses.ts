@@ -113,6 +113,8 @@ export async function getMyEnrolledCourses(): Promise<tEnrolledCourse[]> {
   });
 
   return courses.sort(
-    (a, b) => b.lastActivityAt.getTime() - a.lastActivityAt.getTime(),
+    (a, b) =>
+      b.lastActivityAt.getTime() - a.lastActivityAt.getTime() ||
+      a.title.localeCompare(b.title),
   );
 }

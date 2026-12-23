@@ -1,5 +1,6 @@
 import "server-only";
 
+import { findPage, type Page, type PaginationInput } from "@/lib/pagination";
 import prisma from "@/lib/prisma";
 import { getDownloadUrls } from "@/lib/s3/get-download-url";
 
@@ -30,41 +31,50 @@ export type tMyCertificate = {
   isPubliclyVisible: boolean;
 };
 
-export async function getMyCertificates(): Promise<tMyCertificate[]> {
+export async function getMyCertificates(
+  pagination: PaginationInput,
+): Promise<Page<tMyCertificate>> {
   const session = await requireUser();
+  const where = { userId: session.user.id };
 
-  const rows = await prisma.certificate.findMany({
-    where: { userId: session.user.id },
-    orderBy: { issuedAt: "desc" },
-    select: {
-      id: true,
-      verificationCode: true,
-      issuedAt: true,
-      courseTitleSnapshot: true,
-      courseSlugSnapshot: true,
-      levelSnapshot: true,
-      durationSnapshot: true,
-      lessonsCountSnapshot: true,
-      course: {
+  const { items: rows, ...page } = await findPage(
+    pagination,
+    () => prisma.certificate.count({ where }),
+    (range) =>
+      prisma.certificate.findMany({
+        where,
+        orderBy: [{ issuedAt: "desc" }, { id: "asc" }],
+        ...range,
         select: {
           id: true,
-          slug: true,
-          title: true,
-          smallDesc: true,
-          fileKey: true,
-          level: true,
-          duration: true,
+          verificationCode: true,
+          issuedAt: true,
+          courseTitleSnapshot: true,
+          courseSlugSnapshot: true,
+          levelSnapshot: true,
+          durationSnapshot: true,
+          lessonsCountSnapshot: true,
+          course: {
+            select: {
+              id: true,
+              slug: true,
+              title: true,
+              smallDesc: true,
+              fileKey: true,
+              level: true,
+              duration: true,
+            },
+          },
+          user: { select: { showCertificatesPublicly: true } },
         },
-      },
-      user: { select: { showCertificatesPublicly: true } },
-    },
-  });
+      }),
+  );
 
   const imageUrls = await getDownloadUrls(
     rows.map((row) => row.course?.fileKey ?? null),
   );
 
-  return rows.map((row, i) => ({
+  const items = rows.map((row, i) => ({
     id: row.id,
     verificationCode: row.verificationCode,
     issuedAt: row.issuedAt,
@@ -84,4 +94,6 @@ export async function getMyCertificates(): Promise<tMyCertificate[]> {
     lessonsCountSnapshot: row.lessonsCountSnapshot,
     isPubliclyVisible: row.user.showCertificatesPublicly,
   }));
+
+  return { ...page, items };
 }

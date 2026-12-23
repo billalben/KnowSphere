@@ -7,7 +7,7 @@ export function readParam(params: SearchParams, key: string): string {
 }
 
 /** Page number from the URL; anything invalid means the first page. */
-export function readPage(params: SearchParams): number {
-  const page = Number(readParam(params, "page"));
+export function readPage(params: SearchParams, key = "page"): number {
+  const page = Number(readParam(params, key));
   return Number.isInteger(page) && page > 0 && page < 100_000 ? page : 1;
 }
