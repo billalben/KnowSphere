@@ -17,8 +17,9 @@ export function LessonLayoutSkeleton() {
           <LessonContentSkeleton />
         </div>
 
-        <aside className="lg:sticky lg:top-0 lg:self-start lg:max-h-[calc(100svh-var(--header-height)-var(--spacing)*12)] lg:overflow-y-auto">
-          <Card className="overflow-hidden p-0">
+        <aside className="order-first lg:order-none lg:sticky lg:top-0 lg:self-start lg:max-h-[calc(100svh-var(--header-height)-var(--spacing)*12)] lg:overflow-y-auto">
+          <Skeleton className="h-12 rounded-xl lg:hidden" />
+          <Card className="hidden overflow-hidden p-0 lg:flex">
             <div className="space-y-2 border-b p-4">
               <div className="flex items-center justify-between">
                 <Skeleton className="h-3 w-24" />

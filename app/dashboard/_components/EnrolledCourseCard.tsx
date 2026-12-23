@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRightIcon, BookOpenIcon, ClockIcon } from "lucide-react";
 
 import { CourseImage } from "@/components/general/CourseImage";
+import { CourseProgress } from "@/components/general/CourseProgress";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,12 +15,12 @@ interface EnrolledCourseCardProps {
 }
 
 export function EnrolledCourseCard({ course }: EnrolledCourseCardProps) {
-  const continueHref = course.resumeLessonId
-    ? `/dashboard/courses/${course.slug}/${course.resumeLessonId}`
-    : `/dashboard/courses/${course.slug}`;
-  const hasStarted = course.completedCount > 0;
-
-  const lessonWord = course.lessonsCount === 1 ? "lesson" : "lessons";
+  const isCompleted =
+    course.lessonsCount > 0 && course.completedCount === course.lessonsCount;
+  const continueHref =
+    course.resumeLesson && !isCompleted
+      ? `/dashboard/courses/${course.slug}/${course.resumeLesson.id}`
+      : `/dashboard/courses/${course.slug}`;
   const chapterWord = course.chaptersCount === 1 ? "chapter" : "chapters";
 
   return (
@@ -60,15 +61,23 @@ export function EnrolledCourseCard({ course }: EnrolledCourseCardProps) {
           </p>
         </div>
 
-        <div className="mt-auto flex items-center justify-between border-t pt-4">
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {course.completedCount} of {course.lessonsCount} {lessonWord}
-          </span>
+        <div className="mt-auto space-y-4 border-t pt-4">
+          <CourseProgress
+            completed={course.completedCount}
+            total={course.lessonsCount}
+          />
           <Link
             href={continueHref}
-            className={buttonVariants({ size: "sm" })}
+            className={buttonVariants({
+              variant: isCompleted ? "outline" : "default",
+              className: "w-full",
+            })}
           >
-            {hasStarted ? "Continue" : "Start course"}
+            {isCompleted
+              ? "View course"
+              : course.completedCount > 0
+                ? "Continue"
+                : "Start course"}
             <ArrowRightIcon className="size-4" />
           </Link>
         </div>

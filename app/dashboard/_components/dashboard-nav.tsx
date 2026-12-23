@@ -7,13 +7,13 @@ import {
   UserIcon,
 } from "lucide-react";
 
-import type { SidebarNav } from "@/components/layout/AppSidebar";
+import type { SidebarNav } from "@/components/layout/nav";
 
 export const dashboardNav: SidebarNav = {
   brand: "KnowSphere",
   homeUrl: "/dashboard",
   main: [
-    { title: "Dashboard", url: "/dashboard", icon: <GraduationCapIcon /> },
+    { title: "My Learning", url: "/dashboard", icon: <GraduationCapIcon /> },
     {
       title: "Certificates",
       url: "/dashboard/certificates",

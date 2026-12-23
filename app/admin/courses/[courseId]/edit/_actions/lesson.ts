@@ -33,6 +33,7 @@ export async function createLesson(values: LessonSchemaType) {
             title: validatedData.data.name,
             description: validatedData.data.description,
             videoKey: validatedData.data.videoKey,
+            isPreview: validatedData.data.isPreview,
             position: (maxPosition?.position ?? 0) + 1,
             chapterId: validatedData.data.chapterId,
           },

@@ -17,7 +17,7 @@ export default async function WishlistPage() {
   return (
     <div className="flex flex-1 flex-col space-y-6">
       <div className="space-y-1">
-        <h2 className="text-2xl font-bold tracking-tight">Wishlist</h2>
+        <h1 className="text-2xl font-bold tracking-tight">Wishlist</h1>
         <p className="text-sm text-muted-foreground">
           Courses you&apos;ve saved to revisit later.
         </p>

@@ -19,8 +19,6 @@ export default async function CourseLearnOverviewPage({ params }: PageParams) {
   const lessons = course.courseChapters.flatMap((chapter) => chapter.lessons);
   const totalLessons = lessons.length;
   const completedCount = lessons.filter((lesson) => lesson.completed).length;
-  const resumeLessonId =
-    lessons.find((lesson) => !lesson.completed)?.id ?? lessons[0]?.id ?? null;
 
   const certificate = await getMyCertificateForCourse({
     courseId: course.id,
@@ -33,8 +31,9 @@ export default async function CourseLearnOverviewPage({ params }: PageParams) {
         title={course.title}
         smallDesc={course.smallDesc}
         imageUrl={course.imageUrl}
-        resumeLessonId={resumeLessonId}
-        hasStarted={completedCount > 0}
+        resumeLessonId={course.resumeLessonId}
+        completedCount={completedCount}
+        totalLessons={totalLessons}
       />
 
       {totalLessons > 0 ? (

@@ -2,10 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import type { ComponentPropsWithoutRef } from "react";
 import { LayersIcon } from "lucide-react";
 
 import { NavUser } from "@/components/layout/NavUser";
+import {
+  isNavItemActive,
+  type NavItem,
+  type SidebarNav,
+} from "@/components/layout/nav";
 import {
   Sidebar,
   SidebarContent,
@@ -17,28 +22,6 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-
-export interface NavItem {
-  title: string;
-  url: string;
-  icon: ReactNode;
-}
-
-export interface SidebarNav {
-  brand: string;
-  homeUrl: string;
-  main: NavItem[];
-  /** Pinned to the bottom of the sidebar. */
-  secondary?: NavItem[];
-  /** Highlighted button above the main links. */
-  primaryAction?: NavItem;
-}
-
-function isNavItemActive(pathname: string, url: string) {
-  // Section roots such as /admin would otherwise match every page below them.
-  const isSectionRoot = url.split("/").filter(Boolean).length <= 1;
-  return pathname === url || (!isSectionRoot && pathname.startsWith(`${url}/`));
-}
 
 export function AppSidebar({ nav }: { nav: SidebarNav }) {
   return (

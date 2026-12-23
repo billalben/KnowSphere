@@ -43,8 +43,8 @@ export async function getCourseBySlug(slug: string) {
             select: {
               id: true,
               title: true,
-              description: true,
               position: true,
+              isPreview: true,
             },
           },
         },

@@ -8,6 +8,7 @@ import {
   CheckCircle2Icon,
   ChevronDownIcon,
   CircleIcon,
+  ListIcon,
   PlayCircleIcon,
 } from "lucide-react";
 
@@ -40,6 +41,9 @@ export function LessonChaptersList({
   courseSlug,
 }: LessonChaptersListProps) {
   const pathname = usePathname();
+  // Only matters below lg, where the list folds away above the video.
+  const [openFor, setOpenFor] = useState<string | null>(null);
+  const isOpen = openFor === pathname;
   const currentLessonId = pathname.split("/").pop() ?? "";
   const totalLessons = useMemo(
     () => chapters.reduce((acc, ch) => acc + ch.lessons.length, 0),
@@ -57,30 +61,63 @@ export function LessonChaptersList({
   const progressValue =
     totalLessons === 0 ? 0 : Math.round((completedCount / totalLessons) * 100);
 
-  return (
-    <Card className="overflow-hidden p-0">
-      <div className="border-b p-4">
-        <Progress value={progressValue} className="w-full max-w-sm">
-          <ProgressLabel>Course progress</ProgressLabel>
-          <ProgressValue />
-        </Progress>
-        <p className="mt-2 text-[11px] text-muted-foreground tabular-nums">
-          {completedCount} of {totalLessons} lessons
-        </p>
-      </div>
+  const lessonNumber =
+    chapters
+      .flatMap((chapter) => chapter.lessons)
+      .findIndex((lesson) => lesson.id === currentLessonId) + 1;
 
-      <div className="p-3">
-        <ul className="flex flex-col gap-3">
-          {chapters.map((chapter) => (
-            <ChapterSection
-              key={chapter.id}
-              chapter={chapter}
-              currentLessonId={currentLessonId}
-              pathname={pathname}
-              courseSlug={courseSlug}
-            />
-          ))}
-        </ul>
+  return (
+    <Card className="gap-0 overflow-hidden p-0">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls="lesson-list"
+        onClick={() => setOpenFor(isOpen ? null : pathname)}
+        className="flex min-h-12 w-full items-center gap-2 px-4 text-left text-sm transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset lg:hidden"
+      >
+        <ListIcon className="size-4 text-muted-foreground" aria-hidden />
+        <span className="font-medium">All lessons</span>
+        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+          {lessonNumber > 0
+            ? `Lesson ${lessonNumber} of ${totalLessons}`
+            : `${totalLessons} lessons`}
+        </span>
+        <ChevronDownIcon
+          className={cn(
+            "size-4 text-muted-foreground transition-transform duration-300",
+            isOpen && "rotate-180",
+          )}
+          aria-hidden
+        />
+      </button>
+
+      <div
+        id="lesson-list"
+        className={cn("border-t lg:block lg:border-t-0", !isOpen && "hidden")}
+      >
+        <div className="border-b p-4">
+          <Progress value={progressValue} className="w-full max-w-sm">
+            <ProgressLabel>Course progress</ProgressLabel>
+            <ProgressValue />
+          </Progress>
+          <p className="mt-2 text-[11px] text-muted-foreground tabular-nums">
+            {completedCount} of {totalLessons} lessons
+          </p>
+        </div>
+
+        <div className="p-3">
+          <ul className="flex flex-col gap-3">
+            {chapters.map((chapter) => (
+              <ChapterSection
+                key={chapter.id}
+                chapter={chapter}
+                currentLessonId={currentLessonId}
+                pathname={pathname}
+                courseSlug={courseSlug}
+              />
+            ))}
+          </ul>
+        </div>
       </div>
     </Card>
   );

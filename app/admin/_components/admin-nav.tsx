@@ -8,7 +8,7 @@ import {
   TagIcon,
 } from "lucide-react";
 
-import type { SidebarNav } from "@/components/layout/AppSidebar";
+import type { SidebarNav } from "@/components/layout/nav";
 
 export const adminNav: SidebarNav = {
   brand: "KnowSphere Admin",

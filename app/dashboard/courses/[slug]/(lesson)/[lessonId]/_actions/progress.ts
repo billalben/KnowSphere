@@ -86,9 +86,11 @@ export async function setLessonCompletionAction({
         userId: session.user.id,
         lessonId,
         completed,
+        lastWatchedAt: new Date(),
       },
       update: {
         completed,
+        lastWatchedAt: new Date(),
       },
     });
 

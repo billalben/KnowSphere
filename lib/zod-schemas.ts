@@ -67,6 +67,8 @@ export const lessonSchema = z.object({
     .optional(),
 
   videoKey: z.string().optional().nullable(),
+
+  isPreview: z.boolean(),
 });
 
 export enum EQuizQuestionType {

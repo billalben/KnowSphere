@@ -242,6 +242,9 @@ model Lesson {
   description String?
   videoKey    String?
 
+  /// Anyone can watch it from the course page while the course is published.
+  isPreview Boolean @default(false)
+
   position Int
 
   createdAt DateTime @default(now())
@@ -351,6 +354,10 @@ model LessonProgress {
   id String @id @default(cuid())
 
   completed Boolean @default(false)
+
+  /// Where to resume the video. Goes back to 0 once it has been watched.
+  positionSeconds Int       @default(0)
+  lastWatchedAt   DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

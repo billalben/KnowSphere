@@ -1,6 +1,7 @@
 import "server-only";
 
 import prisma from "@/lib/prisma";
+import { getResumeLessonId } from "@/lib/progress/get-resume-lesson-id";
 import { getDownloadUrls } from "@/lib/s3/get-download-url";
 import { requireUser } from "./require-user";
 
@@ -16,7 +17,8 @@ export type tEnrolledCourse = {
   chaptersCount: number;
   lessonsCount: number;
   completedCount: number;
-  resumeLessonId: string | null;
+  resumeLesson: { id: string; title: string } | null;
+  lastActivityAt: Date;
 };
 
 export async function getMyEnrolledCourses(): Promise<tEnrolledCourse[]> {
@@ -29,9 +31,9 @@ export async function getMyEnrolledCourses(): Promise<tEnrolledCourse[]> {
       // Drafts can't be opened by learners, so don't list them.
       course: { status: { not: "DRAFT" } },
     },
-    orderBy: { updatedAt: "desc" },
     select: {
       id: true,
+      updatedAt: true,
       course: {
         select: {
           id: true,
@@ -48,9 +50,14 @@ export async function getMyEnrolledCourses(): Promise<tEnrolledCourse[]> {
                 orderBy: { position: "asc" },
                 select: {
                   id: true,
+                  title: true,
                   lessonProgress: {
                     where: { userId: session.user.id },
-                    select: { completed: true },
+                    select: {
+                      completed: true,
+                      lastWatchedAt: true,
+                      updatedAt: true,
+                    },
                   },
                 },
               },
@@ -65,18 +72,26 @@ export async function getMyEnrolledCourses(): Promise<tEnrolledCourse[]> {
     enrollments.map((e) => e.course.fileKey),
   );
 
-  return enrollments.map((enrollment, i) => {
+  const courses = enrollments.map((enrollment, i) => {
     const chapters = enrollment.course.courseChapters;
     const lessons = chapters.flatMap((chapter) =>
       chapter.lessons.map((lesson) => ({
         id: lesson.id,
+        title: lesson.title,
         completed: lesson.lessonProgress[0]?.completed ?? false,
+        lastWatchedAt: lesson.lessonProgress[0]?.lastWatchedAt ?? null,
+        updatedAt: lesson.lessonProgress[0]?.updatedAt ?? null,
       })),
     );
     const lessonsCount = lessons.length;
     const completedCount = lessons.filter((lesson) => lesson.completed).length;
-    const resumeLessonId =
-      lessons.find((lesson) => !lesson.completed)?.id ?? lessons[0]?.id ?? null;
+    const resumeLessonId = getResumeLessonId(lessons);
+    const resumeLesson = lessons.find((lesson) => lesson.id === resumeLessonId);
+    const lastActivityAt = lessons.reduce(
+      (latest, { updatedAt }) =>
+        updatedAt && updatedAt > latest ? updatedAt : latest,
+      enrollment.updatedAt,
+    );
 
     return {
       enrollmentId: enrollment.id,
@@ -90,7 +105,14 @@ export async function getMyEnrolledCourses(): Promise<tEnrolledCourse[]> {
       chaptersCount: chapters.length,
       lessonsCount,
       completedCount,
-      resumeLessonId,
+      resumeLesson: resumeLesson
+        ? { id: resumeLesson.id, title: resumeLesson.title }
+        : null,
+      lastActivityAt,
     };
   });
+
+  return courses.sort(
+    (a, b) => b.lastActivityAt.getTime() - a.lastActivityAt.getTime(),
+  );
 }

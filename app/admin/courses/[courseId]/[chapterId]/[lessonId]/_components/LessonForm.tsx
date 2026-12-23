@@ -19,12 +19,14 @@ import {
 } from "@/components/ui/card";
 import {
   Field,
+  FieldContent,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { lessonSchema, type LessonSchemaType } from "@/lib/zod-schemas";
 import { tryCatch } from "@/lib/try-catch";
 
@@ -47,6 +49,7 @@ export function LessonForm({ data, courseId, chapterId }: iAppProps) {
       name: data.title,
       description: data.description ?? "",
       videoKey: data.videoKey ?? "",
+      isPreview: data.isPreview,
       courseId,
       chapterId,
     },
@@ -148,6 +151,29 @@ export function LessonForm({ data, courseId, chapterId }: iAppProps) {
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />
                   )}
+                </Field>
+              )}
+            />
+
+            {/* Free preview */}
+            <Controller
+              name="isPreview"
+              control={form.control}
+              render={({ field }) => (
+                <Field orientation="horizontal">
+                  <FieldContent>
+                    <FieldLabel htmlFor="isPreview">Free preview</FieldLabel>
+                    <FieldDescription>
+                      Anyone can open this lesson from the course page, without
+                      enrolling.
+                    </FieldDescription>
+                  </FieldContent>
+                  <Switch
+                    id="isPreview"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    onBlur={field.onBlur}
+                  />
                 </Field>
               )}
             />

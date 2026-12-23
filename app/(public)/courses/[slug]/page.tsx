@@ -137,7 +137,11 @@ export default async function CourseDetailPage({ params }: CoursePageProps) {
 
           <DescriptionSection description={course.description} />
 
-          <CourseCurriculum chapters={course.courseChapters} />
+          <CourseCurriculum
+            slug={slug}
+            isEnrolled={isEnrolled}
+            chapters={course.courseChapters}
+          />
 
           <CourseReviewsSection
             courseId={course.id}

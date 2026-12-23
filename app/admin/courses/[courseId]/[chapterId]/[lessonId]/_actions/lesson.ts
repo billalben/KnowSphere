@@ -37,6 +37,7 @@ export async function updateLesson(lessonId: string, values: LessonSchemaType) {
         description: true,
         position: true,
         videoKey: true,
+        isPreview: true,
       },
     });
 
@@ -49,7 +50,8 @@ export async function updateLesson(lessonId: string, values: LessonSchemaType) {
       data: {
         title: validatedData.data.name,
         description: validatedData.data.description ?? null,
-        videoKey: validatedData.data.videoKey ?? null,
+        videoKey: validatedData.data.videoKey || null,
+        isPreview: validatedData.data.isPreview,
       },
     });
 

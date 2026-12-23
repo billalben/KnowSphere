@@ -17,6 +17,7 @@ export async function adminGetLesson({ id }: TAdminGetLessonProps) {
     select: {
       title: true,
       videoKey: true,
+      isPreview: true,
       description: true,
       id: true,
       position: true,

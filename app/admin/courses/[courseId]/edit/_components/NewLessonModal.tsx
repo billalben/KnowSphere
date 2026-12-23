@@ -47,6 +47,7 @@ export default function NewLessonModal({
     resolver: zodResolver(lessonSchema),
     defaultValues: {
       name: "",
+      isPreview: false,
       courseId,
       chapterId,
     },

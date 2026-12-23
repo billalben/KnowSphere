@@ -316,6 +316,7 @@ async function seedCourse(course: SeedCourse, index: number) {
         chapterId,
         title: lesson.title,
         description: toDocument(lesson.body),
+        isPreview: c === 0 && l === 0,
         position: l + 1,
       });
       if (!lesson.quiz) return;

@@ -14,7 +14,7 @@ export function PlayerHeader({
     <div className="flex items-center gap-3">
       <Link
         href={`/dashboard/courses/${courseSlug}`}
-        className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
         <ChevronLeftIcon className="size-4" aria-hidden />
         Back to course
