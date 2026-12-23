@@ -10,10 +10,9 @@ import { requireAdmin } from "@/app/data/admin/require-admin";
 import arcjet, { detectBot, fixedWindow } from "@/lib/arcjet";
 import { request } from "@arcjet/next";
 import { safeAdminLog } from "@/lib/activity/admin-log";
-import { htmlToPlainText } from "@/lib/plain-text";
 import {
+  archiveCourseProduct,
   createCourseProduct,
-  deleteCourseProduct,
 } from "@/lib/stripe/course-product";
 import {
   CATEGORY_LIMIT_EXCEEDED,
@@ -74,16 +73,15 @@ export async function createCourse(values: CourseSchemaType) {
       );
     }
 
-    const stripeDescription =
-      htmlToPlainText(courseFields.description) ||
-      courseFields.smallDesc.trim() ||
-      undefined;
-
-    const stripeProduct = await createCourseProduct({
-      title: courseFields.title,
-      description: stripeDescription,
-      priceCents: courseFields.priceCents,
-    });
+    // Free courses never go through Checkout, so they need no Stripe product.
+    const stripeProduct =
+      courseFields.priceCents > 0
+        ? await createCourseProduct({
+            title: courseFields.title,
+            description: courseFields.smallDesc.trim(),
+            priceCents: courseFields.priceCents,
+          })
+        : null;
 
     let course;
     try {
@@ -94,7 +92,7 @@ export async function createCourse(values: CourseSchemaType) {
           data: {
             ...courseFields,
             userId: session.user.id,
-            stripePriceId: stripeProduct.priceId,
+            stripePriceId: stripeProduct?.priceId ?? null,
             categories: {
               connect: categories.map((c) => ({ id: c.id })),
             },
@@ -111,8 +109,8 @@ export async function createCourse(values: CourseSchemaType) {
       });
     } catch (err) {
       // The Stripe product was created before the DB write; if the write failed
-      // it would be orphaned, so clean it up best-effort.
-      await deleteCourseProduct(stripeProduct.productId);
+      // it would be orphaned, so archive it best-effort.
+      if (stripeProduct) await archiveCourseProduct(stripeProduct.productId);
       if (
         err instanceof Prisma.PrismaClientKnownRequestError &&
         err.code === "P2002"

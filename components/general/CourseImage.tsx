@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { ImageIcon } from "lucide-react";
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
+
+import { CourseCover } from "./CourseCover";
 
 interface CourseImageProps {
   imageUrl: string | null;
@@ -26,28 +27,7 @@ export function CourseImage({
   const [hasError, setHasError] = useState(false);
 
   if (!imageUrl || hasError) {
-    return (
-      <div
-        role="img"
-        aria-label={`${alt} has no cover image yet`}
-        className="absolute inset-0 flex items-center justify-center bg-muted"
-      >
-        <div
-          className={cn(
-            "flex items-center justify-center rounded-full bg-background/80 shadow-sm ring-1 ring-border backdrop-blur-sm",
-            compact ? "size-8" : "size-14",
-          )}
-        >
-          <ImageIcon
-            className={cn(
-              "text-muted-foreground",
-              compact ? "size-3.5" : "size-7",
-            )}
-            aria-hidden
-          />
-        </div>
-      </div>
-    );
+    return <CourseCover title={alt} compact={compact} />;
   }
 
   return (

@@ -44,6 +44,12 @@ const currencyFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
 });
 
+const compactCurrencyFormatter = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+});
+
 function formatDayLabel(value: string): string {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
@@ -132,7 +138,7 @@ export function EnrollmentTrendChart({ data }: EnrollmentTrendChartProps) {
               tickMargin={8}
               width={48}
               tickFormatter={(value: number) =>
-                value >= 1000 ? `$${Math.round(value / 1000)}k` : `$${value}`
+                compactCurrencyFormatter.format(value / 100)
               }
             />
 

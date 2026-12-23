@@ -18,9 +18,7 @@ import arcjet, { detectBot, fixedWindow } from "@/lib/arcjet";
 import { request } from "@arcjet/next";
 import { revalidatePath } from "next/cache";
 import { adminLog, safeAdminLog } from "@/lib/activity/admin-log";
-import { htmlToPlainText } from "@/lib/plain-text";
 import {
-  revertCourseProduct,
   syncCourseProduct,
   type SyncCourseProductResult,
 } from "@/lib/stripe/course-product";
@@ -107,15 +105,14 @@ export async function updateCourse(courseId: string, values: CourseSchemaType) {
       return errorResponse("Course not found", null);
     }
 
-    const stripeDescription =
-      htmlToPlainText(courseFields.description) || courseFields.smallDesc.trim();
+    const stripeDescription = courseFields.smallDesc.trim();
 
     // Prices are immutable in Stripe, so only touch the product when an
     // editable, checkout-visible field actually changed.
     let stripeSync: SyncCourseProductResult | null = null;
     if (
       before.title !== courseFields.title ||
-      htmlToPlainText(before.description) !== stripeDescription ||
+      before.smallDesc.trim() !== stripeDescription ||
       before.priceCents !== courseFields.priceCents
     ) {
       stripeSync = await syncCourseProduct({
@@ -156,7 +153,7 @@ export async function updateCourse(courseId: string, values: CourseSchemaType) {
       // The DB write is the source of truth; roll Stripe back to the old price
       // if it failed so Checkout can't charge the new amount.
       if (stripeSync) {
-        await revertCourseProduct(stripeSync);
+        await stripeSync.revert();
       }
       if (
         err instanceof Prisma.PrismaClientKnownRequestError &&

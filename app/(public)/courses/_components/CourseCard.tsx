@@ -51,16 +51,17 @@ export function CourseCard({ course, className }: CourseCardProps) {
         />
         <div className="absolute inset-0 bg-linear-to-t from-black/30 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
-        <Badge
-          className={cn(
-            "absolute top-3 left-3 backdrop-blur-sm",
-            levelStyles[course.level] ??
-              "bg-secondary text-secondary-foreground",
-          )}
-        >
-          <GraduationCapIcon className="size-3" />
-          {levelLabel}
-        </Badge>
+        <div className="absolute top-3 left-3 flex rounded-full bg-background/90 backdrop-blur-sm">
+          <Badge
+            className={
+              levelStyles[course.level] ??
+              "bg-secondary text-secondary-foreground"
+            }
+          >
+            <GraduationCapIcon className="size-3" />
+            {levelLabel}
+          </Badge>
+        </div>
 
         <div className="absolute top-3 right-3">
           <Badge className="bg-background/90 text-foreground backdrop-blur-sm tabular-nums">

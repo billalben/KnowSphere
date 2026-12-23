@@ -4,6 +4,7 @@ import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 
 import prisma from "@/lib/prisma";
 import { env } from "@/lib/env";
+import { DEMO_ASSET_PREFIX } from "@/lib/constants/demo";
 import { S3Client } from "@/lib/S3Client";
 
 export type DiscardResult = "deleted" | "not-owned" | "missing";
@@ -47,6 +48,9 @@ export async function discardUploads(
 // sweeps where ownership has already been verified. Best-effort.
 export async function deleteObject(key: string): Promise<void> {
   if (!key) return;
+  // Seeded lessons share the same demo videos, so removing one lesson must not
+  // take the file away from the others.
+  if (key.startsWith(DEMO_ASSET_PREFIX)) return;
   try {
     await S3Client.send(
       new DeleteObjectCommand({

@@ -8,7 +8,7 @@ import { request } from "@arcjet/next";
 import { revalidatePath } from "next/cache";
 import { safeAdminLog } from "@/lib/activity/admin-log";
 import { deleteObject } from "@/lib/s3/discard-upload";
-import { deleteCourseProductByPriceId } from "@/lib/stripe/course-product";
+import { archiveCourseProductByPriceId } from "@/lib/stripe/course-product";
 
 const aj = arcjet
   .withRule(
@@ -66,8 +66,10 @@ export async function deleteCourse({ courseId }: { courseId: string }) {
       where: { id: courseId },
     });
 
-    // Best-effort: remove the Stripe product so it can't be purchased again.
-    await deleteCourseProductByPriceId(course.stripePriceId);
+    // Best-effort: archive the Stripe product so it can't be purchased again.
+    if (course.stripePriceId) {
+      await archiveCourseProductByPriceId(course.stripePriceId);
+    }
 
     // Best-effort: clean up Tigris objects now that nothing references them.
     const keysToDelete = [

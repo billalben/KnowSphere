@@ -67,7 +67,10 @@ export function LegalPage({
             <p className="text-sm text-muted-foreground">
               We&rsquo;re happy to help if anything is unclear.
             </p>
-            <Button render={<Link href="/contact">Contact us</Link>} />
+            <Button
+              nativeButton={false}
+              render={<Link href="/contact">Contact us</Link>}
+            />
           </div>
         </section>
       </div>

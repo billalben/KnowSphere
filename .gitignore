@@ -42,3 +42,6 @@ yarn-error.log*
 next-env.d.ts
 
 /lib/generated/prisma
+
+# optional local videos for the demo seed
+/prisma/seed/videos/

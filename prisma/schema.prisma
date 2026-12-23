@@ -200,7 +200,8 @@ model Course {
   certificates   Certificate[]
   categories     Category[]      @relation("CourseCategories")
 
-  stripePriceId String @unique
+  // Null for free courses, which never go through Stripe.
+  stripePriceId String? @unique
 
   @@index([createdAt])
 }

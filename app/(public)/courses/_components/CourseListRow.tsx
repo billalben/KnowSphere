@@ -49,15 +49,17 @@ export function CourseListRow({ course, className }: CourseListRowProps) {
           sizes="(max-width: 640px) 100vw, 240px"
           imageClassName="transition-transform duration-500 group-hover:scale-105"
         />
-        <Badge
-          className={cn(
-            "absolute top-3 left-3 backdrop-blur-sm",
-            levelStyles[course.level] ?? "bg-secondary text-secondary-foreground",
-          )}
-        >
-          <GraduationCapIcon className="size-3" />
-          {levelLabel}
-        </Badge>
+        <div className="absolute top-3 left-3 flex rounded-full bg-background/90 backdrop-blur-sm">
+          <Badge
+            className={
+              levelStyles[course.level] ??
+              "bg-secondary text-secondary-foreground"
+            }
+          >
+            <GraduationCapIcon className="size-3" />
+            {levelLabel}
+          </Badge>
+        </div>
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-5 sm:py-5 sm:pr-5">

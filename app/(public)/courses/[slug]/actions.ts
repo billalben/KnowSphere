@@ -62,7 +62,9 @@ export async function enrollInCourseAction({
 
     const isFree = course.priceCents === 0;
 
-    if (!isFree && !course.stripePriceId) {
+    const { stripePriceId } = course;
+
+    if (!isFree && !stripePriceId) {
       return errorResponse(
         "This course is not available for purchase right now.",
         null,
@@ -159,7 +161,7 @@ export async function enrollInCourseAction({
         customer: stripeCustomerId,
         line_items: [
           {
-            price: course.stripePriceId,
+            price: stripePriceId ?? undefined,
             quantity: 1,
           },
         ],
