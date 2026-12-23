@@ -1,19 +1,15 @@
 import "server-only";
 
 import prisma from "@/lib/prisma";
-import { COMMENT_PAGE_SIZE } from "@/lib/constants/comments";
-import { normalizePagination } from "@/lib/pagination";
+import { findPage } from "@/lib/pagination";
 import { type tCommentPage, type tCommentSort } from "@/types/comments";
-
-const DEFAULT_PAGE_SIZE = COMMENT_PAGE_SIZE;
-const MAX_PAGE_SIZE = 50;
 
 export async function getLessonComments({
   lessonId,
   viewerId,
-  page = 1,
-  pageSize = DEFAULT_PAGE_SIZE,
-  sort = "oldest",
+  page,
+  pageSize,
+  sort = "newest",
 }: {
   lessonId: string;
   viewerId: string;
@@ -27,45 +23,40 @@ export async function getLessonComments({
       ? [{ createdAt: "desc" as const }, { id: "desc" as const }]
       : [{ createdAt: "asc" as const }, { id: "asc" as const }];
 
-  const { page: safePage, pageSize: safePageSize, skip, take } =
-    normalizePagination(
-      { page, pageSize },
-      { defaultPageSize: DEFAULT_PAGE_SIZE, maxPageSize: MAX_PAGE_SIZE },
-    );
-
-  const [total, rows] = await Promise.all([
-    prisma.lessonComment.count({ where }),
-    prisma.lessonComment.findMany({
-      where,
-      orderBy,
-      skip,
-      take,
-      select: {
-        id: true,
-        content: true,
-        isEdited: true,
-        createdAt: true,
-        user: {
-          select: {
-            id: true,
-            name: true,
-            image: true,
-            role: true,
+  const { items: rows, ...pageInfo } = await findPage(
+    { page, pageSize },
+    () => prisma.lessonComment.count({ where }),
+    (range) =>
+      prisma.lessonComment.findMany({
+        where,
+        orderBy,
+        ...range,
+        select: {
+          id: true,
+          content: true,
+          isEdited: true,
+          createdAt: true,
+          user: {
+            select: {
+              id: true,
+              name: true,
+              image: true,
+              role: true,
+            },
+          },
+          _count: {
+            select: {
+              likes: true,
+              replies: true,
+            },
+          },
+          likes: {
+            where: { userId: viewerId },
+            select: { id: true },
           },
         },
-        _count: {
-          select: {
-            likes: true,
-            replies: true,
-          },
-        },
-        likes: {
-          where: { userId: viewerId },
-          select: { id: true },
-        },
-      },
-    }),
-  ]);
+      }),
+  );
 
   const items = rows.map((row) => ({
     id: row.id,
@@ -83,11 +74,5 @@ export async function getLessonComments({
     replyCount: row._count.replies,
   }));
 
-  return {
-    items,
-    total,
-    page: safePage,
-    pageSize: safePageSize,
-    hasMore: safePage * safePageSize < total,
-  };
+  return { ...pageInfo, items };
 }

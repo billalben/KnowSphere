@@ -2,7 +2,7 @@ import "server-only";
 
 import prisma from "@/lib/prisma";
 import { getDownloadUrl } from "@/lib/s3/get-download-url";
-import { requireAdmin } from "./require-admin";
+import { requireAdminView } from "./require-admin";
 import { notFound } from "next/navigation";
 
 type TAdminGetLessonProps = {
@@ -10,16 +10,18 @@ type TAdminGetLessonProps = {
 };
 
 export async function adminGetLesson({ id }: TAdminGetLessonProps) {
-  await requireAdmin();
+  await requireAdminView();
 
   const data = await prisma.lesson.findUnique({
     where: { id },
     select: {
       title: true,
       videoKey: true,
+      isPreview: true,
       description: true,
       id: true,
       position: true,
+      chapter: { select: { course: { select: { title: true } } } },
     },
   });
 

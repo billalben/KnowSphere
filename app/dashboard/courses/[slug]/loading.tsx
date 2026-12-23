@@ -7,15 +7,15 @@ export default function CourseOverviewLoading() {
       <div className="space-y-6">
         <Skeleton className="h-4 w-32" />
 
-        <Skeleton className="aspect-video w-full rounded-xl" />
-
-        <div className="space-y-3">
-          <Skeleton className="h-9 w-3/4" />
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="h-5 w-5/6" />
+        <div className="flex flex-col gap-6 md:flex-row">
+          <Skeleton className="aspect-video w-full shrink-0 rounded-xl md:w-2/5 md:max-w-sm" />
+          <div className="flex-1 space-y-5">
+            <Skeleton className="h-9 w-3/4" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-6 w-full max-w-md" />
+            <Skeleton className="h-11 w-48" />
+          </div>
         </div>
-
-        <Skeleton className="h-11 w-48" />
       </div>
 
       <div className="space-y-4">

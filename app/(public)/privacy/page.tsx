@@ -3,7 +3,7 @@ import { type Metadata } from "next";
 import { LegalPage } from "../_components/LegalPage";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | KnowSphere",
+  title: "Privacy Policy",
   description:
     "How KnowSphere collects, uses, and protects your personal information.",
 };

@@ -110,6 +110,7 @@ export function CertificateIssuedDialog({
                 type="button"
                 variant="ghost"
                 size="sm"
+                nativeButton={false}
                 render={<Link href={`/dashboard/courses/${courseSlug}`} />}
                 onClick={() => onOpenChange(false)}
               >
@@ -119,6 +120,7 @@ export function CertificateIssuedDialog({
             <Button
               type="button"
               size="sm"
+              nativeButton={false}
               render={<Link href={publicUrl} target="_blank" />}
               onClick={() => onOpenChange(false)}
             >

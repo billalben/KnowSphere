@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import z from "zod";
 
 import arcjet, { detectBot, fixedWindow } from "@/lib/arcjet";
-import { requireAdmin } from "@/app/data/admin/require-admin";
+import { getAdminSession } from "@/app/data/admin/require-admin";
 import { discardUpload } from "@/lib/s3/discard-upload";
 
 const aj = arcjet
@@ -25,7 +25,10 @@ const deleteSchema = z.object({
 });
 
 export async function DELETE(request: Request) {
-  const session = await requireAdmin();
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   try {
     const decision = await aj.protect(request, {

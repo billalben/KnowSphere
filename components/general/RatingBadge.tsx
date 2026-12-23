@@ -26,7 +26,7 @@ export function RatingBadge({
       aria-label={`${avg.toFixed(1)} out of 5 from ${count} review${count === 1 ? "" : "s"}`}
     >
       {showIcon ? (
-        <StarIcon className="size-3.5 fill-amber-400 text-amber-400" />
+        <StarIcon className="size-3.5 fill-rating text-rating" />
       ) : null}
       <span className="tabular-nums">{avg.toFixed(1)}</span>
       <span className="text-muted-foreground">({count})</span>

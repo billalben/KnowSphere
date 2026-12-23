@@ -29,6 +29,7 @@ export async function getCourseBySlug(slug: string) {
         select: {
           name: true,
           image: true,
+          _count: { select: { courses: { where: { status: "PUBLISHED" } } } },
         },
       },
       courseChapters: {
@@ -42,8 +43,8 @@ export async function getCourseBySlug(slug: string) {
             select: {
               id: true,
               title: true,
-              description: true,
               position: true,
+              isPreview: true,
             },
           },
         },

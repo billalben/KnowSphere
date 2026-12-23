@@ -73,6 +73,9 @@ enum ActivityAction {
   CATEGORY_CREATED
   CATEGORY_UPDATED
   CATEGORY_DELETED
+  USER_ROLE_CHANGED
+  USER_BANNED
+  USER_UNBANNED
 }
 
 enum ActivityEntityType {
@@ -83,6 +86,7 @@ enum ActivityEntityType {
   REVIEW
   CONTACT_MESSAGE
   CATEGORY
+  USER
 }
 
 model Activity {
@@ -200,7 +204,8 @@ model Course {
   certificates   Certificate[]
   categories     Category[]      @relation("CourseCategories")
 
-  stripePriceId String @unique
+  // Null for free courses, which never go through Stripe.
+  stripePriceId String? @unique
 
   @@index([createdAt])
 }
@@ -240,6 +245,9 @@ model Lesson {
   title       String
   description String?
   videoKey    String?
+
+  /// Anyone can watch it from the course page while the course is published.
+  isPreview Boolean @default(false)
 
   position Int
 
@@ -350,6 +358,10 @@ model LessonProgress {
   id String @id @default(cuid())
 
   completed Boolean @default(false)
+
+  /// Where to resume the video. Goes back to 0 once it has been watched.
+  positionSeconds Int       @default(0)
+  lastWatchedAt   DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

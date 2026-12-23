@@ -9,6 +9,7 @@ import {
   ChevronRight,
   GripVertical,
   PlayCircle,
+  Trash2,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -19,14 +20,15 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { tryCatch } from "@/hooks/try-catch";
+import { tryCatch } from "@/lib/try-catch";
 import { cn } from "@/lib/utils";
 import { tAdminGetCourse } from "@/app/data/admin/admin-get-course";
-import { reorderChapters, reorderLessons } from "../actions";
+import { ConfirmDeleteDialog } from "@/components/general/ConfirmDeleteDialog";
+import { Button } from "@/components/ui/button";
+import { deleteChapter, reorderChapters } from "../_actions/chapter";
+import { deleteLesson, reorderLessons } from "../_actions/lesson";
 import type { tApiResponse } from "@/types/api";
 import NewLessonModal from "./NewLessonModal";
-import DeleteLessonModal from "./DeleteLessonModal";
-import DeleteChapterModal from "./DeleteChapterModal";
 
 type EditCourseStructureFormProps = {
   course: tAdminGetCourse;
@@ -82,10 +84,28 @@ function SortableLesson({
         </Link>
       </span>
 
-      <DeleteLessonModal
-        lessonId={lesson.id}
-        courseId={courseId}
-        chapterId={chapterId}
+      <ConfirmDeleteDialog
+        title="Delete lesson?"
+        description={
+          <>
+            This permanently deletes <strong>{lesson.title}</strong>, including
+            its video, quiz and comments.
+          </>
+        }
+        action={deleteLesson.bind(null, {
+          courseId,
+          chapterId,
+          lessonId: lesson.id,
+        })}
+        trigger={
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Delete lesson ${lesson.title}`}
+          >
+            <Trash2 className="size-4" />
+          </Button>
+        }
       />
     </li>
   );
@@ -136,7 +156,28 @@ function SortableChapter({
               </span>
             </CollapsibleTrigger>
 
-            <DeleteChapterModal courseId={courseId} chapterId={chapter.id} />
+            <ConfirmDeleteDialog
+              title="Delete chapter?"
+              description={
+                <>
+                  This permanently deletes <strong>{chapter.title}</strong> and
+                  every lesson in it.
+                </>
+              }
+              action={deleteChapter.bind(null, {
+                courseId,
+                chapterId: chapter.id,
+              })}
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Delete chapter ${chapter.title}`}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              }
+            />
           </div>
 
           <CollapsibleContent>
@@ -198,6 +239,14 @@ export function EditCourseStructureForm({
   );
 
   const [chapters, setChapters] = useState<Chapter[]>(chaptersFromCourse);
+
+  // Local state keeps drags instant; take over fresh server data when it
+  // arrives, for example after a chapter or lesson was added or deleted.
+  const [syncedChapters, setSyncedChapters] = useState(chaptersFromCourse);
+  if (syncedChapters !== chaptersFromCourse) {
+    setSyncedChapters(chaptersFromCourse);
+    setChapters(chaptersFromCourse);
+  }
 
   const [, startChapterReorder] = useTransition();
   const [, startLessonReorder] = useTransition();

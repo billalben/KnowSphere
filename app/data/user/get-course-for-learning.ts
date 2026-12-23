@@ -3,6 +3,7 @@ import "server-only";
 import { notFound, redirect } from "next/navigation";
 
 import prisma from "@/lib/prisma";
+import { getResumeLessonId } from "@/lib/progress/get-resume-lesson-id";
 import { getDownloadUrl } from "@/lib/s3/get-download-url";
 import { requireUser } from "./require-user";
 
@@ -13,6 +14,8 @@ export type tCourseForLearningLesson = {
   videoUrl: string | null;
   position: number;
   completed: boolean;
+  /** Seconds into the video where the learner stopped. */
+  positionSeconds: number;
 };
 
 export type tCourseForLearningChapter = {
@@ -29,6 +32,9 @@ export type tCourseForLearning = {
   smallDesc: string;
   imageUrl: string | null;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  /** False for admins looking around without an enrollment. */
+  isEnrolled: boolean;
+  resumeLessonId: string | null;
   courseChapters: tCourseForLearningChapter[];
 };
 
@@ -70,7 +76,11 @@ export async function getCourseForLearning({
               position: true,
               lessonProgress: {
                 where: { userId: session.user.id },
-                select: { completed: true },
+                select: {
+                  completed: true,
+                  positionSeconds: true,
+                  lastWatchedAt: true,
+                },
               },
             },
           },
@@ -79,7 +89,13 @@ export async function getCourseForLearning({
     },
   });
 
-  if (!course || course.status !== "PUBLISHED") {
+  // Archiving only removes a course from the catalog. Learners who already
+  // enrolled keep access; the enrollment check below covers everyone else.
+  // Admins can also open drafts, to check them before publishing.
+  if (
+    !course ||
+    (course.status === "DRAFT" && session.user.role !== "admin")
+  ) {
     notFound();
   }
 
@@ -93,10 +109,9 @@ export async function getCourseForLearning({
     select: { status: true },
   });
 
-  if (
-    (!enrollment || enrollment.status !== "Active") &&
-    session.user.role !== "admin"
-  ) {
+  const isEnrolled = enrollment?.status === "Active";
+
+  if (!isEnrolled && session.user.role !== "admin") {
     redirect(`/courses/${slug}`);
   }
 
@@ -118,6 +133,14 @@ export async function getCourseForLearning({
     smallDesc: course.smallDesc,
     imageUrl,
     status: course.status,
+    isEnrolled,
+    resumeLessonId: getResumeLessonId(
+      lessons.map((lesson) => ({
+        id: lesson.id,
+        completed: lesson.lessonProgress[0]?.completed ?? false,
+        lastWatchedAt: lesson.lessonProgress[0]?.lastWatchedAt ?? null,
+      })),
+    ),
     courseChapters: course.courseChapters.map((chapter) => ({
       id: chapter.id,
       title: chapter.title,
@@ -129,6 +152,7 @@ export async function getCourseForLearning({
         videoUrl: lesson.id === currentLessonId ? currentVideoUrl : null,
         position: lesson.position,
         completed: lesson.lessonProgress[0]?.completed ?? false,
+        positionSeconds: lesson.lessonProgress[0]?.positionSeconds ?? 0,
       })),
     })),
   };

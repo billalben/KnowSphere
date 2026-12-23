@@ -1,27 +1,24 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import {
-  CornerDownRightIcon,
-  Loader2Icon,
-  MessageCircleIcon,
-} from "lucide-react";
+import { CornerDownRightIcon, MessageCircleIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { tryCatch } from "@/hooks/try-catch";
-import { REPLY_PAGE_SIZE } from "@/lib/constants/comments";
+import { tryCatch } from "@/lib/try-catch";
+import { LAST_PAGE } from "@/lib/pagination";
+import { ListPagination } from "@/components/list/ListPagination";
 import { RelativeTime } from "@/components/general/RelativeTime";
-import { type tLessonCommentView } from "@/types/comments";
+import { type tCommentPage, type tLessonCommentView } from "@/types/comments";
 
+import { getRepliesPageAction } from "../../_actions/comment-pages";
 import {
   createReplyAction,
   deleteCommentAction,
   editCommentAction,
-  getRepliesPageAction,
-} from "../../_lib/comment-actions";
+} from "../../_actions/comments";
 import { CommentForm } from "./CommentForm";
 import { CommentMenu } from "./CommentMenu";
 import { CommentItemSkeleton } from "./CommentItemSkeleton";
@@ -32,7 +29,9 @@ interface CommentItemProps {
   currentUserId: string;
   currentUserRole: string | null;
   variant?: "root" | "reply";
-  onDelete?: (id: string) => void;
+  /** Replies per page. Only comments have replies. */
+  replyPageSize?: number;
+  onDelete?: () => void;
 }
 
 export function CommentItem({
@@ -40,6 +39,7 @@ export function CommentItem({
   currentUserId,
   currentUserRole,
   variant = "root",
+  replyPageSize,
   onDelete,
 }: CommentItemProps) {
   const [c, setC] = useState(comment);
@@ -47,19 +47,14 @@ export function CommentItem({
   const [, startDelete] = useTransition();
 
   const [isReplying, setIsReplying] = useState(false);
-  const [repliesOpen, setRepliesOpen] = useState(false);
-  const [replies, setReplies] = useState<tLessonCommentView[]>([]);
-  const [repliesPage, setRepliesPage] = useState(0);
-  const [repliesTotal, setRepliesTotal] = useState(0);
-  const [repliesLoading, setRepliesLoading] = useState(false);
-  const [repliesLoadingMore, setRepliesLoadingMore] = useState(false);
+  const [replies, setReplies] = useState<tCommentPage | null>(null);
+  const [isLoadingReplies, startLoadingReplies] = useTransition();
 
   const isRoot = variant === "root";
   const isAdmin = c.author.role === "admin";
   const canEdit = c.author.id === currentUserId;
   const canDelete =
     c.author.id === currentUserId || currentUserRole === "admin";
-  const repliesHasMore = repliesPage * REPLY_PAGE_SIZE < repliesTotal;
 
   async function submitEdit(content: string): Promise<boolean> {
     const { data: result, error } = await tryCatch(
@@ -100,69 +95,31 @@ export function CommentItem({
       }
 
       toast.success(result.message);
-      onDelete?.(c.id);
+      onDelete?.();
     });
   }
 
-  function openReplies() {
-    if (repliesOpen || repliesLoading) return;
+  function loadReplies(page: number) {
+    if (isLoadingReplies) return;
 
-    setRepliesLoading(true);
-
-    (async () => {
+    startLoadingReplies(async () => {
       const { data: result, error } = await tryCatch(
         getRepliesPageAction({
           commentId: c.id,
-          page: 1,
-          pageSize: REPLY_PAGE_SIZE,
+          page,
+          pageSize: replyPageSize,
         }),
       );
 
       if (error || !result || result.status === "error" || !result.data) {
         toast.error(result?.message ?? "Failed to load replies");
-        setRepliesLoading(false);
         return;
       }
 
-      setReplies(result.data.items);
-      setRepliesPage(1);
-      setRepliesTotal(result.data.total);
-      setRepliesLoading(false);
-      setRepliesOpen(true);
-    })();
-  }
-
-  function loadMoreReplies() {
-    if (repliesLoadingMore) return;
-
-    const nextPage = repliesPage + 1;
-    setRepliesLoadingMore(true);
-
-    (async () => {
-      const { data: result, error } = await tryCatch(
-        getRepliesPageAction({
-          commentId: c.id,
-          page: nextPage,
-          pageSize: REPLY_PAGE_SIZE,
-        }),
-      );
-
-      if (error || !result || result.status === "error" || !result.data) {
-        toast.error(result?.message ?? "Failed to load replies");
-        setRepliesLoadingMore(false);
-        return;
-      }
-
-const pageData = result.data;
-        setReplies((prev) => {
-          const seen = new Set(prev.map((r) => r.id));
-          const incoming = pageData.items.filter((r) => !seen.has(r.id));
-          return incoming.length > 0 ? [...prev, ...incoming] : prev;
-        });
-        setRepliesPage(nextPage);
-        setRepliesTotal(pageData.total);
-        setRepliesLoadingMore(false);
-    })();
+      const { data } = result;
+      setReplies(data);
+      setC((prev) => ({ ...prev, replyCount: data.total }));
+    });
   }
 
   async function submitReply(content: string): Promise<boolean> {
@@ -180,46 +137,10 @@ const pageData = result.data;
       return false;
     }
 
-    if (result.data) {
-      setC((prev) => ({ ...prev, replyCount: prev.replyCount + 1 }));
-      setIsReplying(false);
-      await refetchRepliesPage();
-    } else {
-      setIsReplying(false);
-      setRepliesOpen(true);
-    }
+    setIsReplying(false);
+    // Replies run oldest first, so the new one is on the last page.
+    loadReplies(LAST_PAGE);
     return true;
-  }
-
-  async function refetchRepliesPage() {
-    setRepliesLoading(true);
-
-    const { data: result, error } = await tryCatch(
-      getRepliesPageAction({
-        commentId: c.id,
-        page: 1,
-        pageSize: REPLY_PAGE_SIZE,
-      }),
-    );
-
-    if (error || !result || result.status === "error" || !result.data) {
-      toast.error(result?.message ?? "Failed to load replies");
-      setRepliesLoading(false);
-      setRepliesOpen(true);
-      return;
-    }
-
-    setReplies(result.data.items);
-    setRepliesPage(1);
-    setRepliesTotal(result.data.total);
-    setRepliesLoading(false);
-    setRepliesOpen(true);
-  }
-
-  function handleDeleteReply(id: string) {
-    setReplies((prev) => prev.filter((reply) => reply.id !== id));
-    setRepliesTotal((total) => total - 1);
-    setC((prev) => ({ ...prev, replyCount: Math.max(0, prev.replyCount - 1) }));
   }
 
   return (
@@ -304,52 +225,52 @@ const pageData = result.data;
           />
         ) : null}
 
-        {isRoot && c.replyCount > 0 && !repliesOpen ? (
+        {isRoot && c.replyCount > 0 && !replies ? (
           <Button
             variant="link"
             size="sm"
             className="h-auto px-0 text-muted-foreground"
-            onClick={openReplies}
-            disabled={repliesLoading}
+            onClick={() => loadReplies(1)}
+            disabled={isLoadingReplies}
           >
             <MessageCircleIcon />
             View {c.replyCount} {c.replyCount === 1 ? "reply" : "replies"}
           </Button>
         ) : null}
 
-        {isRoot && repliesLoading && replies.length === 0 ? (
+        {isRoot && isLoadingReplies && !replies ? (
           <div className="space-y-2 border-l-2 border-border pl-4">
             <CommentItemSkeleton />
             <CommentItemSkeleton />
           </div>
         ) : null}
 
-        {isRoot && repliesOpen ? (
-          <div className="mt-2 space-y-2 border-l-2 border-border pl-4">
-            {replies.map((reply) => (
+        {isRoot && replies && replies.total > 0 ? (
+          <div
+            aria-busy={isLoadingReplies}
+            className={cn(
+              "mt-2 space-y-2 border-l-2 border-border pl-4 transition-opacity",
+              isLoadingReplies && "opacity-50",
+            )}
+          >
+            {replies.items.map((reply) => (
               <CommentItem
                 key={reply.id}
                 comment={reply}
                 currentUserId={currentUserId}
                 currentUserRole={currentUserRole}
                 variant="reply"
-                onDelete={handleDeleteReply}
+                onDelete={() => loadReplies(replies.page)}
               />
             ))}
-            {repliesHasMore ? (
-              <Button
-                variant="link"
-                size="sm"
-                className="h-auto w-fit gap-1.5 px-0 text-muted-foreground"
-                onClick={loadMoreReplies}
-                disabled={repliesLoadingMore}
-              >
-                {repliesLoadingMore ? (
-                  <Loader2Icon className="size-3 animate-spin" />
-                ) : null}
-                Load more replies
-              </Button>
-            ) : null}
+            <ListPagination
+              page={replies.page}
+              pageSize={replies.pageSize}
+              total={replies.total}
+              noun={["reply", "replies"]}
+              onPageChange={loadReplies}
+              isCompact
+            />
           </div>
         ) : null}
       </div>

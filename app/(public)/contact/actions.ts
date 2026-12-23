@@ -2,9 +2,11 @@
 
 import { z } from "zod";
 
-import arcjet, { detectBot, fixedWindow } from "@/lib/arcjet";
+import { createActionGuard } from "@/lib/action-guard";
 import ip from "@arcjet/ip";
 import { request } from "@arcjet/next";
+import { DEMO_RESTRICTED_MESSAGE } from "@/lib/constants/demo";
+import { isDemoRole } from "@/lib/demo/roles";
 import prisma from "@/lib/prisma";
 import { errorResponse, successResponse } from "@/lib/responses";
 
@@ -22,20 +24,7 @@ const contactSchema = z.object({
     .max(1000, "Message must be at most 1000 characters"),
 });
 
-const aj = arcjet
-  .withRule(
-    detectBot({
-      mode: "LIVE",
-      allow: [],
-    }),
-  )
-  .withRule(
-    fixedWindow({
-      mode: "LIVE",
-      window: "1m",
-      max: 1,
-    }),
-  );
+const isBlocked = createActionGuard({ max: 1, blockBots: true });
 
 export async function submitContactMessage(values: unknown) {
   try {
@@ -47,8 +36,11 @@ export async function submitContactMessage(values: unknown) {
     const fingerprint =
       session?.user?.id ?? (ip({ headers: req.headers ?? {} }) || "127.0.0.1");
 
-    const decision = await aj.protect(req, { fingerprint });
-    if (decision.isDenied()) {
+    if (isDemoRole(session?.user.role)) {
+      return errorResponse(DEMO_RESTRICTED_MESSAGE, null);
+    }
+
+    if (await isBlocked(fingerprint)) {
       return errorResponse("Too many requests. Please try again later.", null);
     }
 

@@ -10,11 +10,12 @@ export type LessonAuditSnapshot = {
   description: string;
   position: number;
   videoKey: string | null;
+  isPreview: boolean;
 };
 
 export type LessonRowInput = Pick<
   Lesson,
-  "id" | "title" | "description" | "position" | "videoKey"
+  "id" | "title" | "description" | "position" | "videoKey" | "isPreview"
 >;
 
 export function snapshotLesson(row: LessonRowInput): LessonAuditSnapshot {
@@ -24,6 +25,7 @@ export function snapshotLesson(row: LessonRowInput): LessonAuditSnapshot {
     description: row.description ?? "",
     position: row.position,
     videoKey: row.videoKey ?? null,
+    isPreview: row.isPreview,
   };
 }
 
@@ -31,6 +33,7 @@ export const LESSON_AUDIT_FIELDS: ReadonlyArray<FieldDescriptor<LessonAuditSnaps
   { key: "title", label: "title", pick: (r) => r.title },
   { key: "description", label: "description", pick: (r) => r.description },
   { key: "videoKey", label: "video", pick: (r) => r.videoKey },
+  { key: "isPreview", label: "free preview", pick: (r) => r.isPreview },
   { key: "position", label: "position", pick: (r) => r.position },
 ];
 

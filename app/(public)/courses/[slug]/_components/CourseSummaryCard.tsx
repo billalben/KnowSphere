@@ -2,24 +2,19 @@ import Link from "next/link";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { RatingBadge } from "@/components/general/RatingBadge";
 import { type tCourseDetail } from "@/app/data/course/get-course-by-slug";
 import {
   AwardIcon,
-  BookOpenIcon,
   ClockIcon,
   ExternalLinkIcon,
-  GraduationCapIcon,
   InfinityIcon,
-  MonitorIcon,
+  MonitorSmartphoneIcon,
   PlayCircleIcon,
-  SmartphoneIcon,
-  TagIcon,
   type LucideIcon,
 } from "lucide-react";
 
-import { formatDate, formatDuration } from "../_lib/format-duration";
-import { formatPrice } from "@/lib/format-price";
+import { formatDuration } from "@/lib/format/duration";
+import { formatPrice } from "@/lib/format/price";
 import { EnrollmentButton } from "./EnrollmentButton";
 import { WishlistButton } from "./WishlistButton";
 
@@ -29,28 +24,8 @@ interface CourseSummaryCardProps {
   slug: string;
   isEnrolled: boolean;
   isSignedIn: boolean;
-  ratingAvg: number;
-  ratingCount: number;
   isWishlisted: boolean;
   myCertificateVerificationCode: string | null;
-}
-
-interface StatItemProps {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-}
-
-function StatItem({ icon: Icon, label, value }: StatItemProps) {
-  return (
-    <div className="flex flex-col gap-1 rounded-lg bg-muted/40 p-3">
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Icon className="size-3" />
-        {label}
-      </div>
-      <div className="text-sm font-medium leading-snug">{value}</div>
-    </div>
-  );
 }
 
 interface BenefitItemProps {
@@ -67,29 +42,27 @@ function BenefitItem({ icon: Icon, label }: BenefitItemProps) {
   );
 }
 
-const BENEFITS: BenefitItemProps[] = [
-  { icon: InfinityIcon, label: "Lifetime access" },
-  { icon: AwardIcon, label: "Certificate of completion" },
-  { icon: SmartphoneIcon, label: "Access on mobile" },
-  { icon: MonitorIcon, label: "Access on desktop" },
-  { icon: PlayCircleIcon, label: "Downloadable resources" },
-];
-
 export function CourseSummaryCard({
   course,
   totalLessons,
   slug,
   isEnrolled,
   isSignedIn,
-  ratingAvg,
-  ratingCount,
   isWishlisted,
   myCertificateVerificationCode,
 }: CourseSummaryCardProps) {
-  const levelLabel =
-    course.level.charAt(0) + course.level.slice(1).toLowerCase();
   const chaptersCount = course.courseChapters.length;
   const isFree = !course.priceCents;
+  const included: BenefitItemProps[] = [
+    {
+      icon: PlayCircleIcon,
+      label: `${totalLessons} ${totalLessons === 1 ? "lesson" : "lessons"} in ${chaptersCount} ${chaptersCount === 1 ? "chapter" : "chapters"}`,
+    },
+    { icon: ClockIcon, label: `${formatDuration(course.duration)} in total` },
+    { icon: AwardIcon, label: "Certificate when you finish" },
+    { icon: InfinityIcon, label: "Lifetime access" },
+    { icon: MonitorSmartphoneIcon, label: "Works on phone and desktop" },
+  ];
 
   return (
     <Card className="overflow-hidden shadow-sm lg:shadow-md">
@@ -112,36 +85,25 @@ export function CourseSummaryCard({
             <CardTitle className="text-3xl font-bold tracking-tight">
               {formatPrice(course.priceCents)}
             </CardTitle>
-            {!isFree && (
-              <span className="text-sm text-muted-foreground line-through">
-                ${((course.priceCents * 1.5) / 100).toFixed(2)}
-              </span>
-            )}
           </div>
           <p className="text-xs text-muted-foreground">
-            One-time payment • Lifetime access
+            {isFree ? "No card needed" : "One-time payment"}
           </p>
-          {ratingCount > 0 ? (
-            <RatingBadge
-              avg={ratingAvg}
-              count={ratingCount}
-              className="pt-1 text-sm"
-            />
-          ) : (
-            <p className="pt-1 text-xs text-muted-foreground">No reviews yet</p>
-          )}
         </div>
       </CardHeader>
 
       <CardContent className="space-y-5">
         <div className="space-y-2">
-          <EnrollmentButton
-            courseId={course.id}
-            slug={slug}
-            isEnrolled={isEnrolled}
-            isSignedIn={isSignedIn}
-            priceCents={course.priceCents}
-          />
+          {/* On phones the sticky bar at the bottom has this button. */}
+          <div className="hidden lg:block">
+            <EnrollmentButton
+              courseId={course.id}
+              slug={slug}
+              isEnrolled={isEnrolled}
+              isSignedIn={isSignedIn}
+              priceCents={course.priceCents}
+            />
+          </div>
           <WishlistButton
             courseId={course.id}
             slug={slug}
@@ -153,49 +115,10 @@ export function CourseSummaryCard({
 
         <Separator />
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <StatItem
-            icon={ClockIcon}
-            label="Duration"
-            value={formatDuration(course.duration)}
-          />
-          <StatItem
-            icon={GraduationCapIcon}
-            label="Difficulty"
-            value={levelLabel}
-          />
-          <StatItem
-            icon={TagIcon}
-            label="Categories"
-            value={
-              course.categories.length > 0
-                ? course.categories.map((c) => c.name).join(", ")
-                : "Uncategorized"
-            }
-          />
-          <StatItem
-            icon={BookOpenIcon}
-            label="Chapters"
-            value={`${chaptersCount} ${chaptersCount === 1 ? "chapter" : "chapters"}`}
-          />
-          <StatItem
-            icon={PlayCircleIcon}
-            label="Total lessons"
-            value={`${totalLessons} ${totalLessons === 1 ? "lesson" : "lessons"}`}
-          />
-          <StatItem
-            icon={ClockIcon}
-            label="Last updated"
-            value={formatDate(course.updatedAt)}
-          />
-        </div>
-
-        <Separator />
-
         <div className="space-y-3">
-          <h3 className="text-sm font-semibold">This course includes:</h3>
+          <h3 className="text-sm font-semibold">What you get</h3>
           <ul className="space-y-2.5">
-            {BENEFITS.map((benefit) => (
+            {included.map((benefit) => (
               <BenefitItem key={benefit.label} {...benefit} />
             ))}
           </ul>

@@ -1,7 +1,9 @@
 import { VideoIcon } from "lucide-react";
+import type { Metadata } from "next";
 
 import { EmptyState } from "@/components/general/EmptyState";
 import { getCourseForLearning } from "@/app/data/user/get-course-for-learning";
+import { getLearningTitle } from "@/app/data/user/get-learning-title";
 import { getMyCertificateForCourse } from "@/app/data/user/get-my-certificate-for-course";
 
 import { CourseCompletionBanner } from "./_components/CourseCompletionBanner";
@@ -12,6 +14,13 @@ interface PageParams {
   params: Promise<{ slug: string }>;
 }
 
+export async function generateMetadata({
+  params,
+}: PageParams): Promise<Metadata> {
+  const { slug } = await params;
+  return { title: (await getLearningTitle(slug)) ?? "Course" };
+}
+
 export default async function CourseLearnOverviewPage({ params }: PageParams) {
   const { slug } = await params;
   const course = await getCourseForLearning({ slug });
@@ -19,8 +28,6 @@ export default async function CourseLearnOverviewPage({ params }: PageParams) {
   const lessons = course.courseChapters.flatMap((chapter) => chapter.lessons);
   const totalLessons = lessons.length;
   const completedCount = lessons.filter((lesson) => lesson.completed).length;
-  const resumeLessonId =
-    lessons.find((lesson) => !lesson.completed)?.id ?? lessons[0]?.id ?? null;
 
   const certificate = await getMyCertificateForCourse({
     courseId: course.id,
@@ -33,8 +40,9 @@ export default async function CourseLearnOverviewPage({ params }: PageParams) {
         title={course.title}
         smallDesc={course.smallDesc}
         imageUrl={course.imageUrl}
-        resumeLessonId={resumeLessonId}
-        hasStarted={completedCount > 0}
+        resumeLessonId={course.resumeLessonId}
+        completedCount={completedCount}
+        totalLessons={totalLessons}
       />
 
       {totalLessons > 0 ? (

@@ -1,14 +1,19 @@
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { CourseForm } from "../_components/CourseForm";
 import { adminGetCategoryOptions } from "@/app/data/admin/admin-get-category-options";
-import { createCourse } from "./actions";
+import { createCourse } from "../_actions/create-course";
+
+export const metadata = { title: "New course" };
 
 export default async function NewCoursePage() {
   const categoryOptions = await adminGetCategoryOptions();
 
   return (
     <>
-      <PageHeader backHref="/admin/courses" title="Create New Course" />
+      <PageHeader
+        parents={[{ label: "Courses", href: "/admin/courses" }]}
+        title="New course"
+      />
 
       <CourseForm
         submitAction={createCourse}

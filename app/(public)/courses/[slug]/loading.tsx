@@ -3,9 +3,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function CourseDetailLoading() {
   return (
-    <div className="pt-24 lg:pt-32 pb-12 lg:pb-16">
+    <div className="pt-24 lg:pt-28 pb-12 lg:pb-16">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-10 lg:gap-12">
-        <div className="lg:col-span-6 space-y-8">
+        <div className="lg:col-span-6 space-y-10">
           <Skeleton className="aspect-video w-full rounded-xl" />
 
           <div className="space-y-3">
@@ -42,11 +42,6 @@ export default function CourseDetailLoading() {
               <Skeleton className="h-10 w-32" />
               <Skeleton className="h-10 w-full" />
               <Skeleton className="h-10 w-full" />
-              <div className="grid grid-cols-2 gap-2.5">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <Skeleton key={i} className="h-16 w-full rounded-lg" />
-                ))}
-              </div>
               <div className="space-y-2">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <Skeleton key={i} className="h-4 w-full" />

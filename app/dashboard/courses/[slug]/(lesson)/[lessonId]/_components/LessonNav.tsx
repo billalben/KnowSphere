@@ -3,55 +3,47 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
 
+import { FinishCourseButton } from "./FinishCourseButton";
+
 interface LessonNavProps {
   courseSlug: string;
   prevLessonId: string | null;
   nextLessonId: string | null;
+  /** Another lesson still to do, offered once there is no next lesson. */
+  unfinishedLessonId: string | null;
 }
 
 export function LessonNav({
   courseSlug,
   prevLessonId,
   nextLessonId,
+  unfinishedLessonId,
 }: LessonNavProps) {
+  const base = `/dashboard/courses/${courseSlug}`;
+  const forwardId = nextLessonId ?? unfinishedLessonId;
+
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex w-full flex-wrap items-center gap-2 *:flex-1 sm:w-auto sm:*:flex-none">
       {prevLessonId ? (
         <Link
-          href={`/dashboard/courses/${courseSlug}/${prevLessonId}`}
+          href={`${base}/${prevLessonId}`}
           className={buttonVariants({ variant: "outline", size: "lg" })}
         >
           <ChevronLeftIcon className="size-4" />
           Previous
         </Link>
-      ) : (
-        <button
-          type="button"
-          disabled
-          className={buttonVariants({ variant: "outline", size: "lg" })}
-        >
-          <ChevronLeftIcon className="size-4" />
-          Previous
-        </button>
-      )}
+      ) : null}
 
-      {nextLessonId ? (
+      {forwardId ? (
         <Link
-          href={`/dashboard/courses/${courseSlug}/${nextLessonId}`}
+          href={`${base}/${forwardId}`}
           className={buttonVariants({ size: "lg" })}
         >
-          Next
+          {nextLessonId ? "Next" : "Go to unfinished lesson"}
           <ChevronRightIcon className="size-4" />
         </Link>
       ) : (
-        <button
-          type="button"
-          disabled
-          className={buttonVariants({ size: "lg" })}
-        >
-          Next
-          <ChevronRightIcon className="size-4" />
-        </button>
+        <FinishCourseButton courseSlug={courseSlug} />
       )}
     </div>
   );

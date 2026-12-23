@@ -1,36 +1,29 @@
-import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
-import { requireAdmin } from "@/app/data/admin/require-admin";
-import { AdminSidebar } from "./_components/AdminSidebar";
-import { AdminHeader } from "./_components/AdminHeader";
+import type { ReactNode } from "react";
 
-interface AdminLayoutProps {
-  children: React.ReactNode;
-}
+import { requireAdminView } from "@/app/data/admin/require-admin";
+import { DemoBanner } from "@/components/demo/DemoBanner";
+import { AppShell } from "@/components/layout/AppShell";
 
-export default async function AdminLayout({ children }: AdminLayoutProps) {
-  await requireAdmin();
+import { adminNav } from "./_components/admin-nav";
+
+export const metadata = {
+  title: { default: "Admin", template: "%s | KnowSphere Admin" },
+};
+
+export default async function AdminLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const { user, isDemo } = await requireAdminView();
 
   return (
-    <SidebarProvider
-      className="h-svh overflow-hidden"
-      style={
-        {
-          "--sidebar-width": "calc(var(--spacing) * 52)",
-          "--header-height": "calc(var(--spacing) * 12)",
-        } as React.CSSProperties
-      }
+    <AppShell
+      nav={adminNav}
+      title="Admin Dashboard"
+      banner={isDemo && user.role ? <DemoBanner role={user.role} /> : null}
     >
-      {/* Sidebar */}
-      <AdminSidebar variant="inset" />
-
-      <SidebarInset className="min-h-0 overflow-hidden">
-        {/* Header */}
-        <AdminHeader />
-
-        <div className="flex min-h-0 flex-1 flex-col space-y-4 overflow-y-auto p-4 [&>*]:shrink-0 md:space-y-6 lg:py-6">
-          {children}
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
+      {children}
+    </AppShell>
   );
 }

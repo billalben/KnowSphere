@@ -44,10 +44,10 @@ export function StarRating({
           >
             <StarIcon className="size-full fill-muted text-muted-foreground/40" />
             {isFull ? (
-              <StarIcon className="absolute inset-0 size-full fill-amber-400 text-amber-400" />
+              <StarIcon className="absolute inset-0 size-full fill-rating text-rating" />
             ) : isHalf ? (
               <span className="absolute inset-0 w-1/2 overflow-hidden">
-                <StarIcon className="size-full fill-amber-400 text-amber-400" />
+                <StarIcon className="size-full fill-rating text-rating" />
               </span>
             ) : null}
           </span>

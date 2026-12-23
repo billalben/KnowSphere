@@ -2,11 +2,11 @@ import "server-only";
 
 import prisma from "@/lib/prisma";
 import { getDownloadUrl, getDownloadUrls } from "@/lib/s3/get-download-url";
-import { requireAdmin } from "./require-admin";
+import { requireAdminView } from "./require-admin";
 import { notFound } from "next/navigation";
 
 export async function adminGetCourse(courseId: string) {
-  await requireAdmin();
+  await requireAdminView();
 
   const course = await prisma.course.findUnique({
     where: {

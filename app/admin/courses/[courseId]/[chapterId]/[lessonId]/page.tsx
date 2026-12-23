@@ -1,6 +1,6 @@
 import { adminGetLesson } from "@/app/data/admin/admin-get-lesson";
 import { adminGetLessonQuiz } from "@/app/data/admin/admin-get-lesson-quiz";
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@/components/layout/PageHeader";
 import {
   Tabs,
   TabsContent,
@@ -9,6 +9,8 @@ import {
 } from "@/components/ui/tabs";
 import { LessonForm } from "./_components/LessonForm";
 import { QuizEditor } from "./_components/QuizEditor";
+
+export const metadata = { title: "Edit lesson" };
 
 type TPrarams = Promise<{
   courseId: string;
@@ -26,8 +28,14 @@ export default async function LessonPage({ params }: { params: TPrarams }) {
   return (
     <div>
       <PageHeader
-        backHref={`/admin/courses/${courseId}/edit`}
-        title="Edit Lesson"
+        parents={[
+          { label: "Courses", href: "/admin/courses" },
+          {
+            label: lesson.chapter.course.title,
+            href: `/admin/courses/${courseId}/edit?tab=structure`,
+          },
+        ]}
+        title={lesson.title}
       />
 
       <Tabs defaultValue="lesson-details" className="w-full">
@@ -36,11 +44,12 @@ export default async function LessonPage({ params }: { params: TPrarams }) {
           <TabsTrigger value="quiz">Quiz</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="lesson-details">
+        {/* Both stay mounted, so switching tabs keeps unsaved edits. */}
+        <TabsContent value="lesson-details" keepMounted>
           <LessonForm courseId={courseId} chapterId={chapterId} data={lesson} />
         </TabsContent>
 
-        <TabsContent value="quiz">
+        <TabsContent value="quiz" keepMounted>
           <QuizEditor lessonId={lessonId} initialQuiz={quiz} />
         </TabsContent>
       </Tabs>

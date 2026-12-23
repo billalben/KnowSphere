@@ -1,20 +1,33 @@
 import { Suspense } from "react";
-import prisma from "@/lib/prisma";
+import { PlusIcon } from "lucide-react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { requireAdminView } from "@/app/data/admin/require-admin";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { ListSkeleton } from "@/components/list/ListSkeleton";
+import { ListToolbar } from "@/components/list/ListToolbar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { MAX_CATEGORIES } from "@/lib/constants/categories";
+import type { SearchParams } from "@/lib/list-params";
+import prisma from "@/lib/prisma";
+import { readListPreferences } from "@/lib/read-list-preferences";
 
 import { CategoriesList } from "./_components/CategoriesList";
-import { CategoriesListSkeleton } from "./_components/CategoriesListSkeleton";
-import { NewCategoryDialog } from "./_components/NewCategoryDialog";
+import { CategoryDialog } from "./_components/CategoryDialog";
 
-export const metadata = {
-  title: "Categories | KnowSphere Admin",
-};
+export const metadata = { title: "Categories" };
 
-export default async function CategoriesPage() {
-  const count = await prisma.category.count();
-  const remaining = Math.max(MAX_CATEGORIES - count, 0);
+export default async function CategoriesPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  await requireAdminView();
+  const [params, { view, pageSize }, count] = await Promise.all([
+    searchParams,
+    readListPreferences("admin"),
+    prisma.category.count(),
+  ]);
 
   return (
     <>
@@ -22,24 +35,30 @@ export default async function CategoriesPage() {
         title={
           <span className="flex items-center gap-3">
             Categories
-            <span className="rounded-md border bg-muted/40 px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
+            <Badge variant="outline" className="tabular-nums">
               {count} / {MAX_CATEGORIES}
-            </span>
+            </Badge>
           </span>
         }
+        actions={
+          <CategoryDialog
+            trigger={
+              <Button disabled={count >= MAX_CATEGORIES}>
+                <PlusIcon />
+                New category
+              </Button>
+            }
+          />
+        }
       />
-
-      <div className="mb-4 flex items-center justify-between gap-2">
+      {count >= MAX_CATEGORIES ? (
         <p className="text-sm text-muted-foreground">
-          {remaining > 0
-            ? `${remaining} slot${remaining === 1 ? "" : "s"} remaining.`
-            : "Limit reached — delete a category to free up a slot."}
+          You&apos;ve reached the limit. Delete a category to add another.
         </p>
-        <NewCategoryDialog />
-      </div>
-
-      <Suspense fallback={<CategoriesListSkeleton />}>
-        <CategoriesList />
+      ) : null}
+      <ListToolbar searchLabel="Search by name" area="admin" view={view} />
+      <Suspense fallback={<ListSkeleton view={view} />}>
+        <CategoriesList searchParams={params} view={view} pageSize={pageSize} />
       </Suspense>
     </>
   );

@@ -13,14 +13,19 @@ import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 import { GithubIcon, LoaderIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 
 interface LoginFormProps {
   redirectTo?: string;
+  /** Set when GitHub sends someone back without signing them in. */
+  errorCode?: string;
 }
 
-export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
+export function LoginForm({
+  redirectTo = "/",
+  errorCode,
+}: LoginFormProps) {
   const router = useRouter();
 
   const [githubPending, startGitHubTransition] = useTransition();
@@ -32,6 +37,7 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
       await authClient.signIn.social({
         provider: "github",
         callbackURL: redirectTo,
+        errorCallbackURL: `/login?redirect=${encodeURIComponent(redirectTo)}`,
         fetchOptions: {
           onSuccess: () => {
             toast.success("Successfully logged in!");
@@ -46,21 +52,24 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
     });
   }
 
-  function signInWithEmail() {
+  function signInWithEmail(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (emailPending) return;
+
     startEmailTransition(async () => {
       await authClient.emailOtp.sendVerificationOtp({
         email,
         type: "sign-in",
         fetchOptions: {
           onSuccess: () => {
-            toast.success("OTP sent to your email!");
+            toast.success("Code sent. Check your inbox.");
             router.push(
               `/verify-request?email=${encodeURIComponent(email)}&redirect=${encodeURIComponent(redirectTo)}`,
             );
           },
           onError: (error) => {
             console.error("Error sending OTP:", error);
-            toast.error(`Error sending OTP: ${error.error.message}`);
+            toast.error(`Couldn't send the code: ${error.error.message}`);
           },
         },
       });
@@ -70,13 +79,26 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">Welcome Back</CardTitle>
+        <CardTitle className="text-xl">
+          <h1>Welcome to KnowSphere</h1>
+        </CardTitle>
         <CardDescription>
-          Please login with your GitHub account to continue.
+          Sign in with GitHub, or get a one-time code by email.
         </CardDescription>
       </CardHeader>
 
       <CardContent>
+        {errorCode ? (
+          <p
+            role="alert"
+            className="mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
+            {/banned/i.test(errorCode)
+              ? "This account is suspended. Contact us if you think that's a mistake."
+              : "GitHub sign-in didn't work. Please try again."}
+          </p>
+        ) : null}
+
         <Button
           className="w-full"
           variant="outline"
@@ -91,7 +113,7 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
           ) : (
             <>
               <GithubIcon size={16} />
-              Login with GitHub
+              Continue with GitHub
             </>
           )}
         </Button>
@@ -105,12 +127,13 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
           </span>
         </div>
 
-        <div className="space-y-4">
+        <form className="space-y-4" onSubmit={signInWithEmail}>
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
               type="email"
+              autoComplete="email"
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -119,8 +142,8 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
           </div>
 
           <Button
+            type="submit"
             className="w-full"
-            onClick={signInWithEmail}
             disabled={emailPending || !email}
           >
             {emailPending ? (
@@ -129,10 +152,10 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
                 Sending...
               </>
             ) : (
-              <>Send OTP</>
+              <>Email me a code</>
             )}
           </Button>
-        </div>
+        </form>
       </CardContent>
     </Card>
   );

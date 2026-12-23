@@ -17,14 +17,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { tryCatch } from "@/hooks/try-catch";
+import { tryCatch } from "@/lib/try-catch";
 import {
   EQuizQuestionType,
   type LessonQuizSchemaType,
   lessonQuizSchema,
-} from "@/lib/zodSchemas";
+} from "@/lib/zod-schemas";
 
-import { reorderQuizQuestions, upsertLessonQuiz } from "../actions";
+import { reorderQuizQuestions, upsertLessonQuiz } from "../_actions/quiz";
 import type { TAdminGetLessonQuiz } from "@/app/data/admin/admin-get-lesson-quiz";
 import { SortableQuestionCard } from "./SortableQuestionCard";
 

@@ -8,18 +8,22 @@ import {
 import { isCourseWishlisted } from "@/app/data/course/get-wishlist-state";
 import { checkIfCourseBought } from "@/app/data/user/user-is-enrolled";
 import { getOptionalSession } from "@/app/(public)/_lib/get-optional-session";
-import { REVIEW_PAGE_SIZE } from "@/lib/constants/reviews";
+import { readPage, type SearchParams } from "@/lib/list-params";
 import prisma from "@/lib/prisma";
+import { readListPreferences } from "@/lib/read-list-preferences";
 import { CoverImage } from "./_components/CoverImage";
 import { CourseCurriculum } from "./_components/CourseCurriculum";
 import { CourseHeader } from "./_components/CourseHeader";
-import { CourseInfoTags } from "./_components/CourseInfoTags";
 import { CourseReviewsSection } from "./_components/CourseReviewsSection";
 import { CourseSummaryCard } from "./_components/CourseSummaryCard";
 import { DescriptionSection } from "./_components/DescriptionSection";
+import { MobileEnrollBar } from "./_components/MobileEnrollBar";
+
+const REVIEWS_PAGE_PARAM = "reviews";
 
 interface CoursePageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<SearchParams>;
 }
 
 export async function generateMetadata({
@@ -29,7 +33,7 @@ export async function generateMetadata({
   const course = await getCourseBySlug(slug);
   const path = `/courses/${course.slug}`;
   return {
-    title: `${course.title} | KnowSphere`,
+    title: `${course.title}`,
     description: course.smallDesc,
     alternates: { canonical: path },
     openGraph: {
@@ -41,8 +45,15 @@ export async function generateMetadata({
   };
 }
 
-export default async function CourseDetailPage({ params }: CoursePageProps) {
-  const { slug } = await params;
+export default async function CourseDetailPage({
+  params,
+  searchParams,
+}: CoursePageProps) {
+  const [{ slug }, query, { pageSize }] = await Promise.all([
+    params,
+    searchParams,
+    readListPreferences("learner"),
+  ]);
   const course = await getCourseBySlug(slug);
 
   const session = await getOptionalSession();
@@ -73,10 +84,9 @@ export default async function CourseDetailPage({ params }: CoursePageProps) {
           select: { verificationCode: true },
         })
       : Promise.resolve(null),
-    getCourseReviews({
-      courseId: course.id,
-      page: 1,
-      pageSize: REVIEW_PAGE_SIZE,
+    getCourseReviews(course.id, {
+      page: readPage(query, REVIEWS_PAGE_PARAM),
+      pageSize,
     }),
     currentUserId
       ? prisma.courseReview.findUnique({
@@ -124,29 +134,34 @@ export default async function CourseDetailPage({ params }: CoursePageProps) {
     : null;
 
   return (
-    <div className="pt-24 lg:pt-32 pb-12 lg:pb-16">
+    <div className="pt-24 lg:pt-28 lg:pb-16">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-10 lg:gap-12">
-        <div className="lg:col-span-6 space-y-8">
+        <div className="lg:col-span-6 space-y-10">
           <CoverImage imageUrl={course.imageUrl} title={course.title} />
 
-          <CourseHeader title={course.title} smallDesc={course.smallDesc} />
-
-          <CourseInfoTags course={course} totalLessons={totalLessons} />
+          <CourseHeader
+            course={course}
+            ratingAvg={aggregate.avg}
+            ratingCount={aggregate.count}
+          />
 
           <DescriptionSection description={course.description} />
+
+          <CourseCurriculum
+            slug={slug}
+            isEnrolled={isEnrolled}
+            chapters={course.courseChapters}
+          />
 
           <CourseReviewsSection
             courseId={course.id}
             isEnrolled={isEnrolled}
             currentUserId={currentUserId}
-            initialReviews={reviewsPage.items}
-            initialTotal={reviewsPage.total}
-            initialAvg={aggregate.avg}
-            initialCount={aggregate.count}
+            reviews={reviewsPage}
+            pageParam={REVIEWS_PAGE_PARAM}
+            averageRating={aggregate.avg}
             myReview={myReview}
           />
-
-          <CourseCurriculum chapters={course.courseChapters} />
         </div>
 
         <aside className="lg:col-span-4 lg:sticky lg:top-24 lg:self-start">
@@ -156,13 +171,19 @@ export default async function CourseDetailPage({ params }: CoursePageProps) {
             slug={slug}
             isEnrolled={isEnrolled}
             isSignedIn={isSignedIn}
-            ratingAvg={aggregate.avg}
-            ratingCount={aggregate.count}
             isWishlisted={isWishlisted}
             myCertificateVerificationCode={myCertificate?.verificationCode ?? null}
           />
         </aside>
       </div>
+
+      <MobileEnrollBar
+        courseId={course.id}
+        slug={slug}
+        priceCents={course.priceCents}
+        isEnrolled={isEnrolled}
+        isSignedIn={isSignedIn}
+      />
     </div>
   );
 }

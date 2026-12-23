@@ -19,12 +19,12 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { chapterSchema, ChapterSchemaType } from "@/lib/zodSchemas";
+import { chapterSchema, ChapterSchemaType } from "@/lib/zod-schemas";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
-import { tryCatch } from "@/hooks/try-catch";
-import { createChapter } from "../actions";
+import { tryCatch } from "@/lib/try-catch";
+import { createChapter } from "../_actions/chapter";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 

@@ -36,7 +36,7 @@ import {
   EQuizQuestionType,
   type LessonQuizSchemaType,
   type QuizAnswerInputSchemaType,
-} from "@/lib/zodSchemas";
+} from "@/lib/zod-schemas";
 import { cn } from "@/lib/utils";
 
 import { AnswerRow } from "./AnswerRow";
@@ -304,7 +304,7 @@ export function SortableQuestionCard({
                     value={
                       correctAnswerIndex >= 0
                         ? String(correctAnswerIndex)
-                        : undefined
+                        : null
                     }
                     onValueChange={handleSingleCorrectChange}
                   >

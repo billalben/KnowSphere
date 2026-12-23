@@ -19,12 +19,12 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { lessonSchema, LessonSchemaType } from "@/lib/zodSchemas";
+import { lessonSchema, LessonSchemaType } from "@/lib/zod-schemas";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
-import { tryCatch } from "@/hooks/try-catch";
-import { createLesson } from "../actions";
+import { tryCatch } from "@/lib/try-catch";
+import { createLesson } from "../_actions/lesson";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 
@@ -47,6 +47,7 @@ export default function NewLessonModal({
     resolver: zodResolver(lessonSchema),
     defaultValues: {
       name: "",
+      isPreview: false,
       courseId,
       chapterId,
     },

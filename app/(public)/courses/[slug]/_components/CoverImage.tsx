@@ -20,6 +20,7 @@ export function CoverImage({ imageUrl, title, className }: CoverImageProps) {
       <CourseImage
         imageUrl={imageUrl}
         alt={title}
+        compact
         priority
         sizes="(max-width: 1024px) 100vw, 70vw"
         imageClassName="transition-transform duration-500 group-hover:scale-105"

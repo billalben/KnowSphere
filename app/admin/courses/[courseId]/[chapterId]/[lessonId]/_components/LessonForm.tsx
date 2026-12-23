@@ -19,16 +19,19 @@ import {
 } from "@/components/ui/card";
 import {
   Field,
+  FieldContent,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { lessonSchema, type LessonSchemaType } from "@/lib/zodSchemas";
-import { tryCatch } from "@/hooks/try-catch";
+import { Switch } from "@/components/ui/switch";
+import { lessonSchema, type LessonSchemaType } from "@/lib/zod-schemas";
+import { useUnsavedWarning } from "@/hooks/use-unsaved-warning";
+import { tryCatch } from "@/lib/try-catch";
 
-import { updateLesson } from "../actions";
+import { updateLesson } from "../_actions/lesson";
 import type { TAdminGetLesson } from "@/app/data/admin/admin-get-lesson";
 
 interface iAppProps {
@@ -47,10 +50,13 @@ export function LessonForm({ data, courseId, chapterId }: iAppProps) {
       name: data.title,
       description: data.description ?? "",
       videoKey: data.videoKey ?? "",
+      isPreview: data.isPreview,
       courseId,
       chapterId,
     },
   });
+
+  useUnsavedWarning(form.formState.isDirty);
 
   const onSubmit = (values: LessonSchemaType) => {
     startTransition(async () => {
@@ -67,7 +73,8 @@ export function LessonForm({ data, courseId, chapterId }: iAppProps) {
         toast.success("Lesson updated successfully!", {
           description: "Your lesson has been updated.",
         });
-        router.push(`/admin/courses/${courseId}/edit`);
+        form.reset(values);
+        router.push(`/admin/courses/${courseId}/edit?tab=structure`);
       } else if (result?.status === "error") {
         toast.error(result.message);
       }
@@ -148,6 +155,29 @@ export function LessonForm({ data, courseId, chapterId }: iAppProps) {
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />
                   )}
+                </Field>
+              )}
+            />
+
+            {/* Free preview */}
+            <Controller
+              name="isPreview"
+              control={form.control}
+              render={({ field }) => (
+                <Field orientation="horizontal">
+                  <FieldContent>
+                    <FieldLabel htmlFor="isPreview">Free preview</FieldLabel>
+                    <FieldDescription>
+                      Anyone can open this lesson from the course page, without
+                      enrolling.
+                    </FieldDescription>
+                  </FieldContent>
+                  <Switch
+                    id="isPreview"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    onBlur={field.onBlur}
+                  />
                 </Field>
               )}
             />

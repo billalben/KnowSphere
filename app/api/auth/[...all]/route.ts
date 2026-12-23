@@ -5,6 +5,7 @@
 
 import arcjet from "@/lib/arcjet";
 import { auth } from "@/lib/auth";
+import { isDemoRole } from "@/lib/demo/roles";
 import ip from "@arcjet/ip";
 import {
   type ArcjetDecision,
@@ -22,7 +23,7 @@ import { NextRequest } from "next/server";
 const emailOptions = {
   mode: "LIVE", // will block requests. Use "DRY_RUN" to log only
   // Block emails that are disposable, invalid, or have no MX records
-  block: ["DISPOSABLE", "INVALID", "NO_MX_RECORDS"],
+  deny: ["DISPOSABLE", "INVALID", "NO_MX_RECORDS"],
 } satisfies EmailOptions;
 
 const botOptions = {
@@ -53,6 +54,13 @@ const otpVerifyOptions = {
   max: 10,
 } satisfies SlidingWindowRateLimitOptions<[]>;
 
+// Visitors switch between the two demos, but each sign-in resets the learner.
+const demoSignInOptions = {
+  mode: "LIVE",
+  interval: "10m",
+  max: 15,
+} satisfies SlidingWindowRateLimitOptions<[]>;
+
 const signupOptions = {
   email: emailOptions,
   // uses a sliding window rate limit
@@ -71,7 +79,8 @@ async function protect(req: NextRequest): Promise<ArcjetDecision> {
   // allows limits to be applied across all devices and sessions (you could
   // also use the session ID). Otherwise, fall back to the IP address.
   let userId: string;
-  if (session?.user.id) {
+  // Visitors share the demo accounts, so those go by address too.
+  if (session?.user.id && !isDemoRole(session.user.role)) {
     userId = session.user.id;
   } else {
     userId = ip(req) || "127.0.0.1"; // Fall back to local IP if none
@@ -114,6 +123,13 @@ async function protect(req: NextRequest): Promise<ArcjetDecision> {
     return arcjet
       .withRule(detectBot(botOptions))
       .withRule(slidingWindow(otpVerifyOptions))
+      .protect(req, { fingerprint: userId });
+  }
+
+  if (pathname === "/api/auth/sign-in/demo") {
+    return arcjet
+      .withRule(detectBot(botOptions))
+      .withRule(slidingWindow(demoSignInOptions))
       .protect(req, { fingerprint: userId });
   }
 

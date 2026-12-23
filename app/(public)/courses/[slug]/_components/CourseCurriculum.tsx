@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import {
@@ -8,6 +9,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/general/EmptyState";
 import { cn } from "@/lib/utils";
@@ -15,47 +17,75 @@ import {
   BookOpenIcon,
   ChevronDownIcon,
   ChevronRightIcon,
+  LockIcon,
   PlayCircleIcon,
 } from "lucide-react";
 
 import { type tCourseDetail } from "@/app/data/course/get-course-by-slug";
 
 interface CourseCurriculumProps {
+  slug: string;
+  isEnrolled: boolean;
   chapters: tCourseDetail["courseChapters"];
 }
 
 interface ChapterItemProps {
+  slug: string;
+  isEnrolled: boolean;
   chapter: tCourseDetail["courseChapters"][number];
   defaultOpen: boolean;
 }
 
 function LessonRow({
+  slug,
+  isEnrolled,
   lesson,
   index,
 }: {
+  slug: string;
+  isEnrolled: boolean;
   lesson: tCourseDetail["courseChapters"][number]["lessons"][number];
   index: number;
 }) {
   return (
-    <li className="flex items-start gap-3 rounded-md px-3 py-2.5 transition-colors hover:bg-muted/60">
-      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground tabular-nums">
+    <li className="flex items-center gap-3 rounded-md px-3 py-2.5">
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground tabular-nums">
         {index + 1}
       </span>
-      <div className="flex flex-1 flex-col">
-        <span className="text-sm font-medium leading-snug">{lesson.title}</span>
-        <span className="text-xs text-muted-foreground">
-          Lesson {index + 1}
-        </span>
-      </div>
-      <PlayCircleIcon
-        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-        aria-hidden
-      />
+      <span className="flex-1 text-sm leading-snug font-medium">
+        {lesson.title}
+      </span>
+      {isEnrolled ? (
+        <PlayCircleIcon
+          className="size-4 shrink-0 text-muted-foreground"
+          aria-hidden
+        />
+      ) : lesson.isPreview ? (
+        <Link
+          href={`/courses/${slug}/preview/${lesson.id}`}
+          aria-label={`Preview ${lesson.title}`}
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          <PlayCircleIcon className="size-4" />
+          Preview
+        </Link>
+      ) : (
+        <LockIcon
+          className="size-4 shrink-0 text-muted-foreground"
+          role="img"
+          aria-label="Included when you enroll"
+        />
+      )}
     </li>
   );
 }
 
-function ChapterItem({ chapter, defaultOpen }: ChapterItemProps) {
+function ChapterItem({
+  slug,
+  isEnrolled,
+  chapter,
+  defaultOpen,
+}: ChapterItemProps) {
   const [open, setOpen] = useState(defaultOpen);
   const lessonCount = chapter.lessons.length;
   const lessonWord = lessonCount === 1 ? "lesson" : "lessons";
@@ -94,7 +124,13 @@ function ChapterItem({ chapter, defaultOpen }: ChapterItemProps) {
             ) : (
               <ul className="flex flex-col gap-1">
                 {chapter.lessons.map((lesson, idx) => (
-                  <LessonRow key={lesson.id} lesson={lesson} index={idx} />
+                  <LessonRow
+                    key={lesson.id}
+                    slug={slug}
+                    isEnrolled={isEnrolled}
+                    lesson={lesson}
+                    index={idx}
+                  />
                 ))}
               </ul>
             )}
@@ -105,7 +141,11 @@ function ChapterItem({ chapter, defaultOpen }: ChapterItemProps) {
   );
 }
 
-export function CourseCurriculum({ chapters }: CourseCurriculumProps) {
+export function CourseCurriculum({
+  slug,
+  isEnrolled,
+  chapters,
+}: CourseCurriculumProps) {
   if (chapters.length === 0) {
     return (
       <EmptyState
@@ -137,6 +177,8 @@ export function CourseCurriculum({ chapters }: CourseCurriculumProps) {
         {chapters.map((chapter, idx) => (
           <ChapterItem
             key={chapter.id}
+            slug={slug}
+            isEnrolled={isEnrolled}
             chapter={chapter}
             defaultOpen={idx === 0}
           />

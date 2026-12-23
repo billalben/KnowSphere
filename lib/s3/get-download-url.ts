@@ -4,7 +4,7 @@ import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 import { env } from "@/lib/env";
-import { S3Client } from "@/lib/S3Client";
+import { S3Client } from "@/lib/s3/client";
 
 const DEFAULT_EXPIRES_IN = 60 * 60;
 

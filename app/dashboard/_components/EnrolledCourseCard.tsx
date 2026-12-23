@@ -2,35 +2,23 @@ import Link from "next/link";
 import { ArrowRightIcon, BookOpenIcon, ClockIcon } from "lucide-react";
 
 import { CourseImage } from "@/components/general/CourseImage";
+import { CourseProgress } from "@/components/general/CourseProgress";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { tEnrolledCourse } from "@/app/data/user/get-my-enrolled-courses";
+import { formatDuration } from "@/lib/format/duration";
+import { formatEnumLabel } from "@/lib/format/enum-label";
+
+import { getCourseAction, isCourseCompleted } from "../_lib/enrolled-course";
 
 interface EnrolledCourseCardProps {
   course: tEnrolledCourse;
 }
 
-function formatLevel(level: tEnrolledCourse["level"]): string {
-  return level.charAt(0) + level.slice(1).toLowerCase();
-}
-
-function formatDuration(minutes: number): string {
-  if (!minutes || minutes <= 0) return "0 min";
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  if (hours === 0) return `${mins} min`;
-  if (mins === 0) return `${hours}h`;
-  return `${hours}h ${mins}min`;
-}
-
 export function EnrolledCourseCard({ course }: EnrolledCourseCardProps) {
-  const continueHref = course.resumeLessonId
-    ? `/dashboard/courses/${course.slug}/${course.resumeLessonId}`
-    : `/dashboard/courses/${course.slug}`;
-  const hasStarted = course.completedCount > 0;
-
-  const lessonWord = course.lessonsCount === 1 ? "lesson" : "lessons";
+  const isCompleted = isCourseCompleted(course);
+  const action = getCourseAction(course);
   const chapterWord = course.chaptersCount === 1 ? "chapter" : "chapters";
 
   return (
@@ -47,7 +35,7 @@ export function EnrolledCourseCard({ course }: EnrolledCourseCardProps) {
       <CardContent className="flex flex-1 flex-col gap-4">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <Badge variant="secondary">{formatLevel(course.level)}</Badge>
+            <Badge variant="secondary">{formatEnumLabel(course.level)}</Badge>
             <span className="inline-flex items-center gap-1 text-muted-foreground">
               <BookOpenIcon className="size-3" aria-hidden />
               {course.chaptersCount} {chapterWord}
@@ -71,15 +59,19 @@ export function EnrolledCourseCard({ course }: EnrolledCourseCardProps) {
           </p>
         </div>
 
-        <div className="mt-auto flex items-center justify-between border-t pt-4">
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {course.completedCount} of {course.lessonsCount} {lessonWord}
-          </span>
+        <div className="mt-auto space-y-4 border-t pt-4">
+          <CourseProgress
+            completed={course.completedCount}
+            total={course.lessonsCount}
+          />
           <Link
-            href={continueHref}
-            className={buttonVariants({ size: "sm" })}
+            href={action.href}
+            className={buttonVariants({
+              variant: isCompleted ? "outline" : "default",
+              className: "w-full",
+            })}
           >
-            {hasStarted ? "Continue" : "Start course"}
+            {action.label}
             <ArrowRightIcon className="size-4" />
           </Link>
         </div>

@@ -1,36 +1,26 @@
 import type { ReactNode } from "react";
 
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { requireUser } from "@/app/data/user/require-user";
+import { DemoBanner } from "@/components/demo/DemoBanner";
+import { AppShell } from "@/components/layout/AppShell";
+import { isDemoRole } from "@/lib/demo/roles";
 
-import { DashboardHeader } from "./_components/DashboardHeader";
-import { DashboardSidebar } from "./_components/DashboardSidebar";
+import { dashboardNav } from "./_components/dashboard-nav";
 
-interface DashboardLayoutProps {
+export default async function DashboardLayout({
+  children,
+}: {
   children: ReactNode;
-}
+}) {
+  const { role } = (await requireUser()).user;
 
-export default function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
-    <SidebarProvider
-      className="h-svh overflow-hidden"
-      style={
-        {
-          "--sidebar-width": "calc(var(--spacing) * 52)",
-          "--header-height": "calc(var(--spacing) * 12)",
-        } as React.CSSProperties
-      }
+    <AppShell
+      nav={dashboardNav}
+      title="My Learning"
+      banner={role && isDemoRole(role) ? <DemoBanner role={role} /> : null}
     >
-      {/* Sidebar */}
-      <DashboardSidebar variant="inset" />
-
-      <SidebarInset className="min-h-0 overflow-hidden">
-        {/* Header */}
-        <DashboardHeader />
-
-        <div className="flex min-h-0 flex-1 flex-col space-y-4 overflow-y-auto p-4 *:shrink-0 md:space-y-6 lg:py-6">
-          {children}
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
+      {children}
+    </AppShell>
   );
 }

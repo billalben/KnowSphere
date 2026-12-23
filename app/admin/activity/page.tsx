@@ -1,84 +1,140 @@
+import Link from "next/link";
 import { Suspense } from "react";
+import { DownloadIcon, XIcon } from "lucide-react";
 
+import { adminGetActivityFilterOptions } from "@/app/data/admin/admin-get-activities";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { ListSkeleton } from "@/components/list/ListSkeleton";
+import { ListToolbar } from "@/components/list/ListToolbar";
+import { Button } from "@/components/ui/button";
 import {
-  adminGetActivityFilterOptions,
-} from "@/app/data/admin/admin-get-activities";
+  ACTIVITY_PRESENTATION,
+  ENTITY_PRESENTATION,
+} from "@/lib/activity/activity-actions";
+import { readPage, readParam, type SearchParams } from "@/lib/list-params";
+import { readListPreferences } from "@/lib/read-list-preferences";
 
-import { ActivityFilters } from "./_components/ActivityFilters";
 import { ActivityList } from "./_components/ActivityList";
-import { ActivityListSkeleton } from "./_components/ActivityListSkeleton";
 import {
   parseActionParam,
+  parseDateParam,
   parseEntityIdParam,
   parseEntityParam,
 } from "./_lib/filters";
 
-type SearchParams = Promise<{
-  actorId?: string;
-  action?: string;
-  entityType?: string;
-  entityId?: string;
-  from?: string;
-  to?: string;
-}>;
-
-function parseDate(value: string | undefined): Date | null {
-  if (!value) return null;
-  const num = Number(value);
-  if (!Number.isFinite(num) || num <= 0) return null;
-  return new Date(num);
-}
+export const metadata = { title: "Activity" };
 
 export default async function ActivityPage({
   searchParams,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) {
-  const sp = await searchParams;
+  const [params, { view, pageSize }, options] = await Promise.all([
+    searchParams,
+    readListPreferences("admin"),
+    adminGetActivityFilterOptions(),
+  ]);
 
-  const filterOptions = await adminGetActivityFilterOptions();
-
-  const entityType = parseEntityParam(sp.entityType);
-  const entityId = parseEntityIdParam(sp.entityId);
-
-  const filters = {
-    actorId: sp.actorId || null,
-    action: parseActionParam(sp.action),
+  const entityType = parseEntityParam(readParam(params, "entityType"));
+  const query = {
+    actorId: readParam(params, "actorId") || null,
+    action: parseActionParam(readParam(params, "action")),
     entityType,
-    entityId: entityType ? entityId : null,
-    from: parseDate(sp.from),
-    to: parseDate(sp.to),
-    take: 20,
+    // Only means something together with its type.
+    entityId: entityType && parseEntityIdParam(readParam(params, "entityId")),
+    from: parseDateParam(readParam(params, "from")),
+    to: parseDateParam(readParam(params, "to")),
   };
 
-  return (
-    <div className="flex flex-1 flex-col space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">Activity</h1>
-      </div>
+  // The file holds what the filters show.
+  const exportParams = new URLSearchParams(
+    Object.entries(query).flatMap(([key, value]) =>
+      value
+        ? [[key, value instanceof Date ? String(value.getTime()) : value]]
+        : [],
+    ),
+  );
 
-      <ActivityFilters
-        filterOptions={filterOptions}
-        entityFilterContext={
-          entityType && entityId
-            ? { entityType, entityId }
-            : null
+  return (
+    <>
+      <PageHeader
+        title="Activity"
+        actions={
+          options.canExport ? (
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={
+                <a href={`/api/admin/activity/export?${exportParams}`} />
+              }
+            >
+              <DownloadIcon />
+              Export CSV
+            </Button>
+          ) : null
         }
       />
 
-      <Suspense fallback={<ActivityListSkeleton />}>
+      <ListToolbar
+        area="admin"
+        view={view}
+        dependentParam="entityId"
+        filters={[
+          {
+            name: "actorId",
+            label: "Filter by admin",
+            allLabel: "All admins",
+            options: options.actors.map(({ id, name }) => ({
+              value: id,
+              label: name,
+            })),
+          },
+          {
+            name: "action",
+            label: "Filter by action",
+            allLabel: "All actions",
+            options: options.actions.map((action) => ({
+              value: action,
+              label: ACTIVITY_PRESENTATION[action].label,
+            })),
+          },
+          {
+            name: "entityType",
+            label: "Filter by type",
+            allLabel: "All types",
+            options: options.entityTypes.map((type) => ({
+              value: type,
+              label: ENTITY_PRESENTATION[type].label,
+            })),
+          },
+        ]}
+      />
+
+      {query.entityType && query.entityId ? (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          Showing the history of one{" "}
+          {ENTITY_PRESENTATION[query.entityType].label.toLowerCase()}.
+          <Button
+            variant="ghost"
+            size="sm"
+            nativeButton={false}
+            render={<Link href="/admin/activity" />}
+          >
+            <XIcon />
+            Show all activity
+          </Button>
+        </p>
+      ) : null}
+
+      <Suspense fallback={<ListSkeleton view={view} />}>
         <ActivityList
-          filters={filters}
-          filterParams={{
-            actorId: sp.actorId ?? "",
-            action: sp.action ?? "all",
-            entityType: sp.entityType ?? "all",
-            entityId: entityId ?? "",
-            from: parseDate(sp.from)?.getTime() ?? null,
-            to: parseDate(sp.to)?.getTime() ?? null,
-          }}
+          query={query}
+          isFiltered={Object.values(query).some(Boolean)}
+          page={readPage(params)}
+          view={view}
+          pageSize={pageSize}
         />
       </Suspense>
-    </div>
+    </>
   );
 }

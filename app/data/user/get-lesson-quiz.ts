@@ -29,7 +29,7 @@ export async function getLessonQuizForUser({
 }: TGetLessonQuizForUserProps): Promise<tUserLessonQuiz | null> {
   const session = await requireUser();
 
-  // Resolve the owning course and enforce published + active enrollment so this
+  // Resolve the owning course and enforce non-draft + active enrollment so this
   // fetcher can be safely reused from any entry point.
   const lesson = await prisma.lesson.findUnique({
     where: { id: lessonId },
@@ -43,7 +43,10 @@ export async function getLessonQuizForUser({
     },
   });
 
-  if (!lesson || lesson.chapter.course.status !== "PUBLISHED") {
+  if (
+    !lesson ||
+    (lesson.chapter.course.status === "DRAFT" && session.user.role !== "admin")
+  ) {
     return null;
   }
 

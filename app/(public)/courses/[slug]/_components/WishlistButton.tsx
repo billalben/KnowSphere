@@ -7,12 +7,12 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { tryCatch } from "@/hooks/try-catch";
+import { tryCatch } from "@/lib/try-catch";
 
 import {
   addToWishlistAction,
   removeFromWishlistAction,
-} from "./wishlist-actions";
+} from "../_actions/wishlist";
 
 interface WishlistButtonProps {
   courseId: string;

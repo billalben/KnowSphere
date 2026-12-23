@@ -1,75 +1,56 @@
 import "server-only";
 
+import { DEMO_EMAIL_DOMAIN } from "@/lib/constants/demo";
+import type { Prisma } from "@/lib/generated/prisma/client";
+import { findPage } from "@/lib/pagination";
 import prisma from "@/lib/prisma";
 
-import { requireAdmin } from "./require-admin";
+import { requireAdminView } from "./require-admin";
 
-export async function adminGetReviews() {
-  await requireAdmin();
-
-  const reviews = await prisma.courseReview.findMany({
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      rating: true,
-      comment: true,
-      isEdited: true,
-      createdAt: true,
-      updatedAt: true,
-      course: {
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-        },
-      },
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          image: true,
-        },
-      },
-    },
-  });
-
-  return reviews;
+interface ReviewQuery {
+  q?: string;
+  rating?: number;
+  page?: number;
+  pageSize?: number;
 }
 
-export type tAdminReview = Awaited<
-  ReturnType<typeof adminGetReviews>
->[number];
+export async function adminGetReviews({ q, rating, page, pageSize }: ReviewQuery) {
+  const { isDemo } = await requireAdminView();
 
-export async function adminGetReview(id: string) {
-  await requireAdmin();
+  const contains = { contains: q, mode: "insensitive" } as const;
+  const where: Prisma.CourseReviewWhereInput = {
+    ...(isDemo
+      ? { user: { email: { endsWith: `@${DEMO_EMAIL_DOMAIN}` } } }
+      : {}),
+    ...(rating ? { rating } : {}),
+    ...(q
+      ? {
+          OR: [
+            { comment: contains },
+            { course: { title: contains } },
+            { user: { name: contains } },
+          ],
+        }
+      : {}),
+  };
 
-  const review = await prisma.courseReview.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      rating: true,
-      comment: true,
-      isEdited: true,
-      createdAt: true,
-      updatedAt: true,
-      course: {
+  return findPage(
+    { page, pageSize },
+    () => prisma.courseReview.count({ where }),
+    (range) =>
+      prisma.courseReview.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        ...range,
         select: {
           id: true,
-          title: true,
-          slug: true,
+          rating: true,
+          comment: true,
+          isEdited: true,
+          createdAt: true,
+          course: { select: { id: true, title: true } },
+          user: { select: { id: true, name: true, image: true } },
         },
-      },
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          image: true,
-        },
-      },
-    },
-  });
-
-  return review;
+      }),
+  );
 }

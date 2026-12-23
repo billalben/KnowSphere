@@ -20,7 +20,7 @@ export async function generateMetadata({
 
   if (!certificate) {
     return {
-      title: "Certificate not found | KnowSphere",
+      title: "Certificate not found",
       robots: { index: false, follow: false },
     };
   }
@@ -30,7 +30,7 @@ export async function generateMetadata({
   const description = `${certificate.recipient.name} completed "${title}" on KnowSphere.`;
 
   return {
-    title: `${certificate.recipient.name} — ${title} | KnowSphere Certificate`,
+    title: `${certificate.recipient.name} — ${title} certificate`,
     description,
     openGraph: {
       title: `${certificate.recipient.name} — ${title}`,

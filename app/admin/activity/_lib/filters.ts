@@ -22,6 +22,9 @@ export const ACTIVITY_ACTIONS = [
   "CATEGORY_CREATED",
   "CATEGORY_UPDATED",
   "CATEGORY_DELETED",
+  "USER_ROLE_CHANGED",
+  "USER_BANNED",
+  "USER_UNBANNED",
 ] as const;
 
 export const ENTITY_TYPES = [
@@ -33,10 +36,8 @@ export const ENTITY_TYPES = [
   "REVIEW",
   "CONTACT_MESSAGE",
   "CATEGORY",
+  "USER",
 ] as const;
-
-export type ActionFilter = (typeof ACTIVITY_ACTIONS)[number];
-export type EntityFilter = (typeof ENTITY_TYPES)[number];
 
 export function parseActionParam(
   value: string | undefined,
@@ -60,4 +61,10 @@ export function parseEntityIdParam(value: string | undefined): string | null {
   if (!value) return null;
   const trimmed = value.trim();
   return trimmed.length === 0 ? null : trimmed;
+}
+
+/** Dates travel as milliseconds. */
+export function parseDateParam(value: string | null | undefined): Date | null {
+  const time = Number(value);
+  return Number.isFinite(time) && time > 0 ? new Date(time) : null;
 }

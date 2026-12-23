@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { ArrowUpDownIcon, CheckIcon, Loader2Icon } from "lucide-react";
+import { useRef, useState, useTransition } from "react";
+import { ArrowUpDownIcon, CheckIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { ListPagination } from "@/components/list/ListPagination";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   DropdownMenu,
@@ -12,17 +12,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { tryCatch } from "@/hooks/try-catch";
+import { LAST_PAGE } from "@/lib/pagination";
+import { tryCatch } from "@/lib/try-catch";
+import { cn } from "@/lib/utils";
 import {
   type tCommentPage,
   type tCommentSort,
-  type tLessonCommentView,
 } from "@/types/comments";
 
-import {
-  createCommentAction,
-  getCommentsPageAction,
-} from "../../_lib/comment-actions";
+import { getCommentsPageAction } from "../../_actions/comment-pages";
+import { createCommentAction } from "../../_actions/comments";
 import { CommentForm } from "./CommentForm";
 import { CommentItem } from "./CommentItem";
 
@@ -39,25 +38,18 @@ export function CommentsSection({
   currentUserId,
   currentUserRole,
 }: CommentsSectionProps) {
-  const [comments, setComments] = useState<tLessonCommentView[]>(
-    initialPage.items,
-  );
-  const [total, setTotal] = useState(initialPage.total);
-  const [page, setPage] = useState(initialPage.page);
+  const [{ items, total, page, pageSize }, setCommentPage] =
+    useState(initialPage);
   const [sort, setSort] = useState<tCommentSort>("newest");
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [, startSubmit] = useTransition();
+  const [isLoading, startLoading] = useTransition();
+  const listRef = useRef<HTMLDivElement>(null);
 
-  const pageSize = initialPage.pageSize;
-  const hasMore = page * pageSize < total;
-
-  function handleSortChange(nextSort: tCommentSort) {
-    if (nextSort === sort) return;
-    setSort(nextSort);
-
-    (async () => {
+  function loadPage(
+    next: Partial<{ page: number; pageSize: number; sort: tCommentSort }>,
+  ) {
+    startLoading(async () => {
       const { data: result, error } = await tryCatch(
-        getCommentsPageAction({ lessonId, page: 1, pageSize, sort: nextSort }),
+        getCommentsPageAction({ lessonId, page, pageSize, sort, ...next }),
       );
 
       if (error || !result || result.status === "error" || !result.data) {
@@ -65,39 +57,15 @@ export function CommentsSection({
         return;
       }
 
-      setComments(result.data.items);
-      setTotal(result.data.total);
-      setPage(1);
-    })();
+      setCommentPage(result.data);
+      if (next.sort) setSort(next.sort);
+    });
   }
 
-  function loadMore() {
-    if (loadingMore) return;
-
-    const nextPage = page + 1;
-    setLoadingMore(true);
-
-    (async () => {
-      const { data: result, error } = await tryCatch(
-        getCommentsPageAction({ lessonId, page: nextPage, pageSize, sort }),
-      );
-
-      if (error || !result || result.status === "error" || !result.data) {
-        toast.error(result?.message ?? "Failed to load comments");
-        setLoadingMore(false);
-        return;
-      }
-
-      const pageData = result.data;
-      setComments((prev) => {
-        const seen = new Set(prev.map((c) => c.id));
-        const incoming = pageData.items.filter((c) => !seen.has(c.id));
-        return incoming.length > 0 ? [...prev, ...incoming] : prev;
-      });
-      setTotal(pageData.total);
-      setPage(nextPage);
-      setLoadingMore(false);
-    })();
+  function goToPage(next: number) {
+    if (isLoading) return;
+    loadPage({ page: next });
+    listRef.current?.scrollIntoView({ block: "start" });
   }
 
   async function submitComment(content: string): Promise<boolean> {
@@ -115,34 +83,9 @@ export function CommentsSection({
       return false;
     }
 
-    await refetchFirstPage();
+    // Shows the page the new comment is on.
+    loadPage({ page: sort === "newest" ? 1 : LAST_PAGE });
     return true;
-  }
-
-  function refetchFirstPage() {
-    return new Promise<void>((resolve) => {
-      startSubmit(async () => {
-        const { data: result, error } = await tryCatch(
-          getCommentsPageAction({ lessonId, page: 1, pageSize, sort }),
-        );
-
-        if (error || !result || result.status === "error" || !result.data) {
-          toast.error(result?.message ?? "Failed to refresh comments");
-          resolve();
-          return;
-        }
-
-        setComments(result.data.items);
-        setTotal(result.data.total);
-        setPage(1);
-        resolve();
-      });
-    });
-  }
-
-  function handleDelete(id: string) {
-    setComments((prev) => prev.filter((comment) => comment.id !== id));
-    setTotal((value) => value - 1);
   }
 
   return (
@@ -164,13 +107,13 @@ export function CommentsSection({
             <span>{sort === "oldest" ? "Oldest first" : "Newest first"}</span>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => handleSortChange("oldest")}>
+            <DropdownMenuItem onClick={() => loadPage({ sort: "oldest", page: 1 })}>
               Oldest first
               {sort === "oldest" ? (
                 <CheckIcon className="ml-auto size-4" />
               ) : null}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleSortChange("newest")}>
+            <DropdownMenuItem onClick={() => loadPage({ sort: "newest", page: 1 })}>
               Newest first
               {sort === "newest" ? (
                 <CheckIcon className="ml-auto size-4" />
@@ -183,39 +126,40 @@ export function CommentsSection({
       <CardContent className="flex flex-col gap-4">
         <CommentForm onSubmit={submitComment} />
 
-        {comments.length === 0 ? (
+        {total === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
             No comments yet. Be the first to share your thoughts.
           </p>
         ) : (
-          <div className="flex flex-col gap-2">
-            {comments.map((comment) => (
+          <div
+            ref={listRef}
+            aria-busy={isLoading}
+            className={cn(
+              "flex scroll-mt-4 flex-col gap-2 transition-opacity",
+              isLoading && "opacity-50",
+            )}
+          >
+            {items.map((comment) => (
               <CommentItem
                 key={`${comment.id}-${sort}`}
                 comment={comment}
                 currentUserId={currentUserId}
                 currentUserRole={currentUserRole}
-                onDelete={handleDelete}
+                replyPageSize={pageSize}
+                onDelete={() => loadPage({})}
               />
             ))}
           </div>
         )}
 
-        {hasMore ? (
-          <div className="flex justify-center">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={loadMore}
-              disabled={loadingMore}
-            >
-              {loadingMore ? (
-                <Loader2Icon className="size-4 animate-spin" />
-              ) : null}
-              Load more
-            </Button>
-          </div>
-        ) : null}
+        <ListPagination
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          noun={["comment", "comments"]}
+          onPageChange={goToPage}
+          onPageSizeChange={(next) => loadPage({ page: 1, pageSize: next })}
+        />
       </CardContent>
     </Card>
   );

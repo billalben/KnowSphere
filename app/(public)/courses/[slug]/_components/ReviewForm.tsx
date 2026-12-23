@@ -8,13 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { StarRatingPicker } from "@/components/general/StarRatingPicker";
-import { tryCatch } from "@/hooks/try-catch";
+import { tryCatch } from "@/lib/try-catch";
 import { type tCourseReviewView } from "@/types/course-reviews";
 
 import {
   editReviewAction,
   submitReviewAction,
-} from "./review-actions";
+} from "../_actions/review";
 
 interface ReviewFormProps {
   courseId: string;

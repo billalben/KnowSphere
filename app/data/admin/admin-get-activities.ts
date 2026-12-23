@@ -1,31 +1,11 @@
 import "server-only";
 
 import { Prisma, type ActivityAction, type ActivityEntityType } from "@/lib/generated/prisma/client";
+import { findPage, type PaginationInput } from "@/lib/pagination";
 import prisma from "@/lib/prisma";
 
-import {
-  type LivenessByType,
-  type tActivityFilterOptions,
-  type tActivityItem,
-} from "./activity-types";
-import { requireAdmin } from "./require-admin";
-
-export type {
-  tActivityItem,
-  LivenessByType,
-  SerializedLiveness,
-  tActivityActorOption,
-  tActivityFilterOptions,
-} from "./activity-types";
-export { serializeLiveness, mergeLiveness, isEntityAlive } from "./activity-types";
-
-export type tActivityPage = {
-  items: tActivityItem[];
-  nextCursor: string | null;
-  liveness: LivenessByType;
-};
-
-const DEFAULT_TAKE = 20;
+import type { tActivityFilterOptions, tActivityItem } from "./activity-types";
+import { requireAdminView } from "./require-admin";
 
 export type ActivityQuery = {
   actorId?: string | null;
@@ -34,13 +14,6 @@ export type ActivityQuery = {
   entityId?: string | null;
   from?: Date | null;
   to?: Date | null;
-  cursor?: string | null;
-  take?: number;
-};
-
-type EntityIdGroup = {
-  type: ActivityEntityType;
-  ids: string[];
 };
 
 type EntityIdFetcher = (
@@ -83,52 +56,48 @@ const ENTITY_TABLE_FETCHERS: Record<ActivityEntityType, EntityIdFetcher> = {
       where: { id: { in: ids } },
       select: { id: true },
     }),
+  USER: (ids) =>
+    prisma.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true },
+    }),
 };
 
-async function computeLiveness(
-  groups: EntityIdGroup[],
-): Promise<LivenessByType> {
-  const map: LivenessByType = {};
+/** These entries carry the names of real people. */
+const VISIBLE_TO_DEMO: Prisma.ActivityWhereInput = {
+  entityType: { notIn: ["USER", "CONTACT_MESSAGE"] },
+};
+const HIDDEN_ACTOR = "Admin";
 
-  await Promise.all(
-    groups.map(async ({ type, ids }) => {
-      if (ids.length === 0) return;
-      const alive = await ENTITY_TABLE_FETCHERS[type](ids);
-      map[type] = new Set(alive.map((r) => r.id));
-    }),
-  );
+const ACTIVITY_SELECT = {
+  id: true,
+  createdAt: true,
+  actorType: true,
+  actorId: true,
+  actorNameSnapshot: true,
+  action: true,
+  entityType: true,
+  entityId: true,
+  entityLabel: true,
+  metadata: true,
+  actor: { select: { name: true, image: true } },
+} satisfies Prisma.ActivitySelect;
 
-  return map;
-}
+const NEWEST_FIRST = [
+  { createdAt: "desc" },
+  { id: "asc" },
+] satisfies Prisma.ActivityOrderByWithRelationInput[];
 
-function groupEntityIds(items: tActivityItem[]): EntityIdGroup[] {
-  const buckets: Record<ActivityEntityType, Set<string>> = {
-    COURSE: new Set(),
-    CHAPTER: new Set(),
-    LESSON: new Set(),
-    QUIZ: new Set(),
-    REVIEW: new Set(),
-    CONTACT_MESSAGE: new Set(),
-    CATEGORY: new Set(),
-  };
+type ActivityRecord = Prisma.ActivityGetPayload<{
+  select: typeof ACTIVITY_SELECT;
+}>;
 
-  for (const item of items) {
-    if (item.entityId) buckets[item.entityType].add(item.entityId);
-  }
-
-  return (Object.keys(buckets) as ActivityEntityType[]).flatMap((type) => {
-    const ids = Array.from(buckets[type]);
-    return ids.length > 0 ? [{ type, ids }] : [];
-  });
-}
-
-export async function adminGetActivities(
-  query: ActivityQuery = {},
-): Promise<tActivityPage> {
-  await requireAdmin();
-
-  const take = Math.min(Math.max(query.take ?? DEFAULT_TAKE, 1), 100);
-  const where: Prisma.ActivityWhereInput = {
+function buildWhere(
+  query: ActivityQuery,
+  isDemo: boolean,
+): Prisma.ActivityWhereInput {
+  return {
+    AND: isDemo ? VISIBLE_TO_DEMO : undefined,
     actorId: query.actorId || undefined,
     action: query.action || undefined,
     entityType: query.entityType || undefined,
@@ -138,61 +107,96 @@ export async function adminGetActivities(
       ...(query.to ? { lte: query.to } : {}),
     },
   };
+}
 
-  const rows = await prisma.activity.findMany({
-    where,
-    orderBy: { createdAt: "desc" },
-    take: take + 1,
-    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-    select: {
-      id: true,
-      createdAt: true,
-      actorType: true,
-      actorId: true,
-      actorNameSnapshot: true,
-      action: true,
-      entityType: true,
-      entityId: true,
-      entityLabel: true,
-      metadata: true,
-      actor: { select: { name: true, image: true } },
-    },
-  });
+/** Ids of the things these records are about that still exist. */
+async function findExistingEntityIds(
+  records: ActivityRecord[],
+): Promise<Set<string>> {
+  const idsByType = new Map<ActivityEntityType, Set<string>>();
+  for (const { entityType, entityId } of records) {
+    if (!entityId) continue;
+    const ids = idsByType.get(entityType) ?? new Set();
+    idsByType.set(entityType, ids.add(entityId));
+  }
 
-  const hasMore = rows.length > take;
-  const items = (hasMore ? rows.slice(0, take) : rows).map<tActivityItem>((r) => ({
-    id: r.id,
-    createdAt: r.createdAt,
-    actorType: r.actorType,
-    actorId: r.actorId,
-    actorName: r.actor?.name ?? r.actorNameSnapshot ?? null,
-    actorImage: r.actor?.image ?? null,
-    action: r.action,
-    entityType: r.entityType,
-    entityId: r.entityId,
-    entityLabel: r.entityLabel,
-    metadata: r.metadata,
+  const found = await Promise.all(
+    Array.from(idsByType, ([type, ids]) =>
+      ENTITY_TABLE_FETCHERS[type](Array.from(ids)),
+    ),
+  );
+  return new Set(found.flat().map(({ id }) => id));
+}
+
+async function toItems(
+  records: ActivityRecord[],
+  isDemo: boolean,
+): Promise<tActivityItem[]> {
+  const existing = await findExistingEntityIds(records);
+
+  return records.map(({ actor, actorNameSnapshot, ...record }) => ({
+    ...record,
+    actorName:
+      isDemo && record.actorType === "ADMIN"
+        ? HIDDEN_ACTOR
+        : (actor?.name ?? actorNameSnapshot),
+    actorImage: isDemo ? null : (actor?.image ?? null),
+    isEntityDeleted: !!record.entityId && !existing.has(record.entityId),
   }));
+}
 
-  const liveness = await computeLiveness(groupEntityIds(items));
+export async function adminGetActivities(
+  query: ActivityQuery,
+  pagination: PaginationInput,
+) {
+  const { isDemo } = await requireAdminView();
+  const where = buildWhere(query, isDemo);
 
-  return {
-    items,
-    nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null,
-    liveness,
-  };
+  const page = await findPage(
+    pagination,
+    () => prisma.activity.count({ where }),
+    (range) =>
+      prisma.activity.findMany({
+        where,
+        orderBy: NEWEST_FIRST,
+        ...range,
+        select: ACTIVITY_SELECT,
+      }),
+  );
+
+  return { ...page, items: await toItems(page.items, isDemo) };
+}
+
+/** The newest `limit` entries at once, for the CSV file. */
+export async function adminExportActivities(
+  query: ActivityQuery,
+  limit: number,
+) {
+  const { isDemo } = await requireAdminView();
+
+  return toItems(
+    await prisma.activity.findMany({
+      where: buildWhere(query, isDemo),
+      orderBy: NEWEST_FIRST,
+      take: limit,
+      select: ACTIVITY_SELECT,
+    }),
+    isDemo,
+  );
 }
 
 export async function adminGetActivityFilterOptions(): Promise<tActivityFilterOptions> {
-  await requireAdmin();
+  const { isDemo } = await requireAdminView();
 
   const [actions, entityTypes, actors] = await Promise.all([
     prisma.activity.findMany({
+      where: isDemo ? VISIBLE_TO_DEMO : undefined,
       distinct: ["action"],
       select: { action: true },
       orderBy: { action: "asc" },
     }),
     prisma.activity.findMany({
+      where: isDemo ? VISIBLE_TO_DEMO : undefined,
       distinct: ["entityType"],
       select: { entityType: true },
       orderBy: { entityType: "asc" },
@@ -206,7 +210,10 @@ export async function adminGetActivityFilterOptions(): Promise<tActivityFilterOp
 
   return {
     actions: actions.map((a) => a.action),
+    canExport: !isDemo,
     entityTypes: entityTypes.map((e) => e.entityType),
-    actors,
+    actors: isDemo
+      ? actors.map(({ id }) => ({ id, name: HIDDEN_ACTOR }))
+      : actors,
   };
 }

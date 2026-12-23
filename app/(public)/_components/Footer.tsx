@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { GithubIcon, LinkedinIcon, TwitterIcon } from "lucide-react";
+import { GithubIcon, type LucideIcon } from "lucide-react";
 
 import Logo from "@/public/logo.png";
 import { Separator } from "@/components/ui/separator";
@@ -8,7 +8,6 @@ import { Separator } from "@/components/ui/separator";
 interface FooterLink {
   label: string;
   href: string;
-  external?: boolean;
 }
 
 interface FooterColumn {
@@ -18,21 +17,10 @@ interface FooterColumn {
 
 const FOOTER_COLUMNS: FooterColumn[] = [
   {
-    title: "Product",
+    title: "Explore",
     links: [
       { label: "Courses", href: "/courses" },
-      { label: "Pricing", href: "/pricing" },
-      { label: "Features", href: "/features" },
-      { label: "Reviews", href: "/reviews" },
-    ],
-  },
-  {
-    title: "Company",
-    links: [
-      { label: "About", href: "/about" },
       { label: "Contact", href: "/contact" },
-      { label: "Careers", href: "/careers" },
-      { label: "Press", href: "/press" },
     ],
   },
   {
@@ -41,7 +29,6 @@ const FOOTER_COLUMNS: FooterColumn[] = [
       { label: "Terms of Service", href: "/terms" },
       { label: "Privacy Policy", href: "/privacy" },
       { label: "License", href: "/license" },
-      { label: "Cookies", href: "/cookies" },
     ],
   },
 ];
@@ -49,13 +36,11 @@ const FOOTER_COLUMNS: FooterColumn[] = [
 interface SocialLink {
   label: string;
   href: string;
-  icon: typeof TwitterIcon;
+  icon: LucideIcon;
 }
 
 const SOCIAL_LINKS: SocialLink[] = [
-  { label: "Twitter", href: "https://twitter.com/", icon: TwitterIcon },
-  { label: "GitHub", href: "https://github.com/", icon: GithubIcon },
-  { label: "LinkedIn", href: "https://linkedin.com/", icon: LinkedinIcon },
+  { label: "GitHub", href: "https://github.com/billalben/KnowSphere", icon: GithubIcon },
 ];
 
 export function Footer() {
@@ -84,10 +69,10 @@ export function Footer() {
             </p>
           </div>
 
-          <div className="lg:col-span-5 grid grid-cols-2 gap-8 sm:grid-cols-3">
+          <div className="lg:col-span-5 grid grid-cols-2 gap-8">
             {FOOTER_COLUMNS.map((column) => (
               <div key={column.title} className="space-y-3">
-                <h3 className="text-sm font-semibold">{column.title}</h3>
+                <h2 className="text-sm font-semibold">{column.title}</h2>
                 <ul className="space-y-2">
                   {column.links.map((link) => (
                     <li key={`${column.title}-${link.label}`}>

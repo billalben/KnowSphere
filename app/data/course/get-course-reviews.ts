@@ -1,85 +1,40 @@
 import "server-only";
 
 import prisma from "@/lib/prisma";
-import { normalizePagination } from "@/lib/pagination";
+import { findPage, type Page, type PaginationInput } from "@/lib/pagination";
+import type { tCourseReviewView } from "@/types/course-reviews";
 
-const DEFAULT_PAGE_SIZE = 10;
-const MAX_PAGE_SIZE = 50;
+export async function getCourseReviews(
+  courseId: string,
+  pagination: PaginationInput,
+): Promise<Page<tCourseReviewView>> {
+  const where = { courseId };
 
-export type tCourseReviewsPage = {
-  items: Array<{
-    id: string;
-    rating: number;
-    comment: string;
-    isEdited: boolean;
-    createdAt: Date;
-    updatedAt: Date;
-    author: {
-      id: string;
-      name: string;
-      image: string | null;
-      role: string | null;
-    };
-  }>;
-  total: number;
-  page: number;
-  pageSize: number;
-};
-
-export async function getCourseReviews({
-  courseId,
-  page = 1,
-  pageSize = DEFAULT_PAGE_SIZE,
-}: {
-  courseId: string;
-  page?: number;
-  pageSize?: number;
-}): Promise<tCourseReviewsPage> {
-  const { page: safePage, pageSize: safePageSize, skip, take } =
-    normalizePagination(
-      { page, pageSize },
-      { defaultPageSize: DEFAULT_PAGE_SIZE, maxPageSize: MAX_PAGE_SIZE },
-    );
-
-  const [rows, total] = await Promise.all([
-    prisma.courseReview.findMany({
-      where: { courseId },
-      orderBy: { createdAt: "desc" },
-      skip,
-      take,
-      select: {
-        id: true,
-        rating: true,
-        comment: true,
-        isEdited: true,
-        createdAt: true,
-        updatedAt: true,
-        user: {
-          select: { id: true, name: true, image: true, role: true },
+  const { items, ...page } = await findPage(
+    pagination,
+    () => prisma.courseReview.count({ where }),
+    (range) =>
+      prisma.courseReview.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        ...range,
+        select: {
+          id: true,
+          rating: true,
+          comment: true,
+          isEdited: true,
+          createdAt: true,
+          updatedAt: true,
+          user: {
+            select: { id: true, name: true, image: true, role: true },
+          },
         },
-      },
-    }),
-    prisma.courseReview.count({ where: { courseId } }),
-  ]);
+      }),
+  );
 
   return {
-    items: rows.map((row) => ({
-      id: row.id,
-      rating: row.rating,
-      comment: row.comment,
-      isEdited: row.isEdited,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-      author: {
-        id: row.user.id,
-        name: row.user.name,
-        image: row.user.image,
-        role: row.user.role,
-      },
-    })),
-    total,
-    page: safePage,
-    pageSize: safePageSize,
+    ...page,
+    items: items.map(({ user, ...review }) => ({ ...review, author: user })),
   };
 }
 

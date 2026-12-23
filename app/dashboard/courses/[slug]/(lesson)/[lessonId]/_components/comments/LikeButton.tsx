@@ -5,9 +5,9 @@ import { HeartIcon, Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { tryCatch } from "@/hooks/try-catch";
+import { tryCatch } from "@/lib/try-catch";
 
-import { toggleCommentLikeAction } from "../../_lib/comment-actions";
+import { toggleCommentLikeAction } from "../../_actions/comments";
 
 interface LikeButtonProps {
   commentId: string;
@@ -60,7 +60,7 @@ export function LikeButton({ commentId, likedByMe, likeCount }: LikeButtonProps)
         <HeartIcon
           className={
             state.likedByMe
-              ? "fill-red-500 text-red-500"
+              ? "fill-destructive text-destructive"
               : "text-muted-foreground"
           }
         />

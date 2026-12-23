@@ -12,40 +12,16 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import type { tCertificateForViewer } from "@/app/data/certificate/get-certificate-by-code";
+import { formatDuration } from "@/lib/format/duration";
+import { formatEnumLabel } from "@/lib/format/enum-label";
+import { getInitials } from "@/lib/format/initials";
+import { formatDate } from "@/lib/format/date";
 
 import { CertificateActions } from "./CertificateActions";
 
 interface CertificateViewProps {
   certificate: tCertificateForViewer;
   publicUrl: string;
-}
-
-function formatLevel(level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED"): string {
-  return level.charAt(0) + level.slice(1).toLowerCase();
-}
-
-function formatDuration(minutes: number): string {
-  if (!minutes || minutes <= 0) return "0 min";
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  if (hours === 0) return `${mins} min`;
-  if (mins === 0) return `${hours}h`;
-  return `${hours}h ${mins}m`;
-}
-
-function formatIssueDate(date: Date): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  }).format(date);
-}
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
 export function CertificateView({
@@ -70,8 +46,8 @@ export function CertificateView({
   return (
     <div className="space-y-6">
       {newLessonsAdded ? (
-        <div className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/5 p-4 text-sm">
-          <SparklesIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+        <div className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning/5 p-4 text-sm">
+          <SparklesIcon className="mt-0.5 size-4 shrink-0 text-warning" />
           <p className="text-foreground/90">
             This course has been updated with{" "}
             <span className="font-medium">
@@ -117,7 +93,7 @@ export function CertificateView({
                   alt={certificate.recipient.name}
                 />
               ) : null}
-              <AvatarFallback>{initials(certificate.recipient.name)}</AvatarFallback>
+              <AvatarFallback>{getInitials(certificate.recipient.name)}</AvatarFallback>
             </Avatar>
             <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
               {certificate.recipient.name}
@@ -149,7 +125,7 @@ export function CertificateView({
             <FactItem
               icon={GraduationCapIcon}
               label="Level"
-              value={formatLevel(displayLevel)}
+              value={formatEnumLabel(displayLevel)}
             />
             <FactItem
               icon={ClockIcon}
@@ -164,7 +140,7 @@ export function CertificateView({
             <FactItem
               icon={CalendarIcon}
               label="Issued"
-              value={formatIssueDate(certificate.issuedAt)}
+              value={formatDate(certificate.issuedAt, { month: "long" })}
             />
           </div>
 
