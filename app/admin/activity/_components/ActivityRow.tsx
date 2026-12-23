@@ -16,13 +16,14 @@ import {
   type ActivityTone,
 } from "@/lib/activity/activity-actions";
 import { formatFieldValue } from "@/lib/activity/changes";
-import { formatRelativeTime } from "@/lib/format-relative-time";
+import { formatRelativeTime } from "@/lib/format/relative-time";
 import { ChevronDownIcon } from "lucide-react";
 
 import type {
   SerializedLiveness,
   tActivityItem,
 } from "@/app/data/admin/admin-get-activities";
+import { getInitials } from "@/lib/format/initials";
 import { entityHref, isEntityDeleted, readMetadata } from "../_lib/metadata";
 
 const TONE_CLASSES: Record<ActivityTone, string> = {
@@ -36,12 +37,6 @@ const DELETED_BADGE_CLASSES =
   "bg-muted text-muted-foreground line-through decoration-muted-foreground/50";
 
 const VISIBLE_DIFFS_COLLAPSED = 6;
-
-function initials(name: string | null): string {
-  if (!name) return "??";
-  const parts = name.trim().split(/\s+/);
-  return (parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "");
-}
 
 type DiffEntry =
   | {
@@ -262,7 +257,7 @@ export function ActivityRow({
         {activity.actorImage && (
           <AvatarImage src={activity.actorImage} alt={activity.actorName ?? ""} />
         )}
-        <AvatarFallback>{initials(activity.actorName)}</AvatarFallback>
+        <AvatarFallback>{getInitials(activity.actorName ?? "")}</AvatarFallback>
       </Avatar>
 
       <div className="min-w-0 flex-1">

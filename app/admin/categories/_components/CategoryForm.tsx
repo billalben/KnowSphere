@@ -15,14 +15,14 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { tryCatch } from "@/hooks/try-catch";
-import { categorySchema, type CategorySchemaType } from "@/lib/zodSchemas";
+import { tryCatch } from "@/lib/try-catch";
+import { categorySchema, type CategorySchemaType } from "@/lib/zod-schemas";
 import type { tApiResponse } from "@/types/api";
 
 import {
   createCategoryAction,
   updateCategoryAction,
-} from "./actions";
+} from "../actions";
 
 type CategoryFormProps = {
   mode: "create" | "edit";

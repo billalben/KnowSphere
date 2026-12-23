@@ -10,7 +10,7 @@ import { CourseImage } from "@/components/general/CourseImage";
 import { EmptyState } from "@/components/general/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { formatPrice } from "@/lib/format-price";
+import { formatPrice } from "@/lib/format/price";
 import {
   Card,
   CardContent,
@@ -19,26 +19,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { tAnalyticsRecentCourse } from "@/app/data/admin/admin-get-analytics";
+import { formatDuration } from "@/lib/format/duration";
+import { formatEnumLabel } from "@/lib/format/enum-label";
 
 interface RecentCoursesProps {
   courses: tAnalyticsRecentCourse[];
-}
-
-function formatDuration(minutes: number): string {
-  if (!minutes || minutes <= 0) return "0 min";
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  if (hours === 0) return `${mins} min`;
-  if (mins === 0) return `${hours}h`;
-  return `${hours}h ${mins}min`;
-}
-
-function formatLevel(level: tAnalyticsRecentCourse["level"]): string {
-  return level.charAt(0) + level.slice(1).toLowerCase();
-}
-
-function formatStatus(status: tAnalyticsRecentCourse["status"]): string {
-  return status.charAt(0) + status.slice(1).toLowerCase();
 }
 
 function formatRelative(date: Date): string {
@@ -113,11 +98,11 @@ export function RecentCourses({ courses }: RecentCoursesProps) {
                     </p>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                       <Badge variant="secondary" className="h-5 px-2 text-[10px]">
-                        {formatStatus(course.status)}
+                        {formatEnumLabel(course.status)}
                       </Badge>
                       <span className="inline-flex items-center gap-1">
                         <GraduationCapIcon className="size-3" aria-hidden />
-                        {formatLevel(course.level)}
+                        {formatEnumLabel(course.level)}
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <ClockIcon className="size-3" aria-hidden />

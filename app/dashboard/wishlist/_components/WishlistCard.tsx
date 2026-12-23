@@ -8,9 +8,9 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { CourseCard } from "@/app/(public)/courses/_components/CourseCard";
 import { type tWishlistCourse } from "@/app/data/user/get-wishlist-courses";
-import { tryCatch } from "@/hooks/try-catch";
+import { tryCatch } from "@/lib/try-catch";
 
-import { removeFromWishlistAction } from "@/app/(public)/courses/[slug]/_components/wishlist-actions";
+import { removeFromWishlistAction } from "@/app/(public)/courses/[slug]/_actions/wishlist";
 
 interface WishlistCardProps {
   course: tWishlistCourse;

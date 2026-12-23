@@ -18,8 +18,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { formatDate, formatDuration } from "../_lib/format-duration";
-import { formatPrice } from "@/lib/format-price";
+import { formatDate } from "@/lib/format/date";
+import { formatEnumLabel } from "@/lib/format/enum-label";
+import { formatDuration } from "@/lib/format/duration";
+import { formatPrice } from "@/lib/format/price";
 import { EnrollmentButton } from "./EnrollmentButton";
 import { WishlistButton } from "./WishlistButton";
 
@@ -85,8 +87,6 @@ export function CourseSummaryCard({
   isWishlisted,
   myCertificateVerificationCode,
 }: CourseSummaryCardProps) {
-  const levelLabel =
-    course.level.charAt(0) + course.level.slice(1).toLowerCase();
   const chaptersCount = course.courseChapters.length;
   const isFree = !course.priceCents;
 
@@ -156,7 +156,7 @@ export function CourseSummaryCard({
           <StatItem
             icon={GraduationCapIcon}
             label="Difficulty"
-            value={levelLabel}
+            value={formatEnumLabel(course.level)}
           />
           <StatItem
             icon={TagIcon}

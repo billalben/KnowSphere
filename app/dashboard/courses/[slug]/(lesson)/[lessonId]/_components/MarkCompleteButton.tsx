@@ -15,9 +15,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { tryCatch } from "@/hooks/try-catch";
+import { tryCatch } from "@/lib/try-catch";
 
-import { setLessonCompletionAction } from "../actions";
+import { setLessonCompletionAction } from "../_actions/progress";
 import { CertificateIssuedDialog } from "./CertificateIssuedDialog";
 
 interface MarkCompleteButtonProps {

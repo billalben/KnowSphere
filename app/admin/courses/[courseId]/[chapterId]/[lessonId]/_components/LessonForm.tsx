@@ -25,10 +25,10 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { lessonSchema, type LessonSchemaType } from "@/lib/zodSchemas";
-import { tryCatch } from "@/hooks/try-catch";
+import { lessonSchema, type LessonSchemaType } from "@/lib/zod-schemas";
+import { tryCatch } from "@/lib/try-catch";
 
-import { updateLesson } from "../actions";
+import { updateLesson } from "../_actions/lesson";
 import type { TAdminGetLesson } from "@/app/data/admin/admin-get-lesson";
 
 interface iAppProps {

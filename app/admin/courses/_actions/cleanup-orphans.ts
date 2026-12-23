@@ -1,24 +1,10 @@
 "use server";
 
-import arcjet, { detectBot, fixedWindow } from "@/lib/arcjet";
-import { request } from "@arcjet/next";
+import { createActionGuard } from "@/lib/action-guard";
 import { requireAdmin } from "@/app/data/admin/require-admin";
 import { sweepOrphanUploads } from "@/lib/s3/discard-upload";
 
-const aj = arcjet
-  .withRule(
-    detectBot({
-      mode: "LIVE",
-      allow: [],
-    }),
-  )
-  .withRule(
-    fixedWindow({
-      mode: "LIVE",
-      window: "1m",
-      max: 5,
-    }),
-  );
+const isBlocked = createActionGuard({ max: 5, blockBots: true });
 
 export async function cleanupOrphanUploadsAction(opts?: {
   olderThanHours?: number;
@@ -26,11 +12,7 @@ export async function cleanupOrphanUploadsAction(opts?: {
   const session = await requireAdmin();
 
   try {
-    const decision = await aj.protect(await request(), {
-      fingerprint: session.user.id,
-    });
-
-    if (decision.isDenied()) {
+    if (await isBlocked(session.user.id)) {
       return {
         status: "error" as const,
         message: "Too many requests",

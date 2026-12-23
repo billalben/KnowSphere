@@ -1,0 +1,37 @@
+import type { CSSProperties, ReactNode } from "react";
+
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+
+import { AppHeader } from "./AppHeader";
+import { AppSidebar, type SidebarNav } from "./AppSidebar";
+
+interface AppShellProps {
+  nav: SidebarNav;
+  title: string;
+  children: ReactNode;
+}
+
+/** Sidebar, header and scroll area shared by the admin and learner areas. */
+export function AppShell({ nav, title, children }: AppShellProps) {
+  return (
+    <SidebarProvider
+      className="h-svh overflow-hidden"
+      style={
+        {
+          "--sidebar-width": "calc(var(--spacing) * 52)",
+          "--header-height": "calc(var(--spacing) * 12)",
+        } as CSSProperties
+      }
+    >
+      <AppSidebar nav={nav} />
+
+      <SidebarInset className="min-h-0 overflow-hidden">
+        <AppHeader title={title} />
+
+        <div className="flex min-h-0 flex-1 flex-col space-y-4 overflow-y-auto p-4 *:shrink-0 md:space-y-6 lg:py-6">
+          {children}
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}

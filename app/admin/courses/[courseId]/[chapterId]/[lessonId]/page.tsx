@@ -1,6 +1,6 @@
 import { adminGetLesson } from "@/app/data/admin/admin-get-lesson";
 import { adminGetLessonQuiz } from "@/app/data/admin/admin-get-lesson-quiz";
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@/components/layout/PageHeader";
 import {
   Tabs,
   TabsContent,

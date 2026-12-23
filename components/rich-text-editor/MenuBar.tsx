@@ -19,7 +19,7 @@ import {
   UndoIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatShortcut } from "@/lib/format-shortcut";
+import { formatShortcut } from "@/lib/format/shortcut";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { Button } from "../ui/button";
 

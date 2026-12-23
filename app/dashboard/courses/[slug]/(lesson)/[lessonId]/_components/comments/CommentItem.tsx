@@ -11,17 +11,17 @@ import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { tryCatch } from "@/hooks/try-catch";
+import { tryCatch } from "@/lib/try-catch";
 import { REPLY_PAGE_SIZE } from "@/lib/constants/comments";
 import { RelativeTime } from "@/components/general/RelativeTime";
 import { type tLessonCommentView } from "@/types/comments";
 
+import { getRepliesPageAction } from "../../_actions/comment-pages";
 import {
   createReplyAction,
   deleteCommentAction,
   editCommentAction,
-  getRepliesPageAction,
-} from "../../_lib/comment-actions";
+} from "../../_actions/comments";
 import { CommentForm } from "./CommentForm";
 import { CommentMenu } from "./CommentMenu";
 import { CommentItemSkeleton } from "./CommentItemSkeleton";

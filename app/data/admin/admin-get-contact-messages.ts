@@ -25,21 +25,3 @@ export async function adminGetContactMessages() {
 export type tContactMessage = Awaited<
   ReturnType<typeof adminGetContactMessages>
 >[number];
-
-export async function adminGetContactMessage(id: string) {
-  await requireAdmin();
-
-  const message = await prisma.contactMessage.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      message: true,
-      userId: true,
-      createdAt: true,
-    },
-  });
-
-  return message;
-}

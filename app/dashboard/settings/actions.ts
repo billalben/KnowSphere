@@ -2,20 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 
-import arcjet, { fixedWindow } from "@/lib/arcjet";
-import { request } from "@arcjet/next";
+import { createActionGuard } from "@/lib/action-guard";
 import prisma from "@/lib/prisma";
 import { errorResponse, successResponse } from "@/lib/responses";
 import { type tApiResponse } from "@/types/api";
 import { requireUser } from "@/app/data/user/require-user";
 
-const aj = arcjet.withRule(
-  fixedWindow({
-    mode: "LIVE",
-    window: "1m",
-    max: 20,
-  }),
-);
+const isBlocked = createActionGuard({ max: 20 });
 
 export async function updateCertificateVisibilityAction({
   showCertificatesPublicly,
@@ -25,12 +18,7 @@ export async function updateCertificateVisibilityAction({
   const session = await requireUser();
 
   try {
-    const req = await request();
-    const decision = await aj.protect(req, {
-      fingerprint: session.user.id,
-    });
-
-    if (decision.isDenied()) {
+    if (await isBlocked(session.user.id)) {
       return errorResponse("Too many requests. Please try again later.", null);
     }
 

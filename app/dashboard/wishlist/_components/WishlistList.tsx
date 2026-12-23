@@ -7,11 +7,11 @@ import { BookmarkIcon, Loader2Icon } from "lucide-react";
 import { EmptyState } from "@/components/general/EmptyState";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button";
-import { tryCatch } from "@/hooks/try-catch";
+import { tryCatch } from "@/lib/try-catch";
 import { type tWishlistPage } from "@/app/data/user/get-wishlist-courses";
 
 import { WishlistCard } from "./WishlistCard";
-import { getWishlistPageAction } from "./wishlist-actions";
+import { getWishlistPageAction } from "../actions";
 
 interface WishlistListProps {
   initialPage: tWishlistPage;

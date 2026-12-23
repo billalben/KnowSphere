@@ -4,8 +4,8 @@ import {
   CourseForm,
   type CourseFormProps,
 } from "../../../_components/CourseForm";
-import { updateCourse } from "../actions";
-import type { CourseSchemaType } from "@/lib/zodSchemas";
+import { updateCourse } from "../_actions/course";
+import type { CourseSchemaType } from "@/lib/zod-schemas";
 import type { tAdminGetCourse } from "@/app/data/admin/admin-get-course";
 import type { tCategoryOption } from "@/app/data/admin/admin-get-category-options";
 

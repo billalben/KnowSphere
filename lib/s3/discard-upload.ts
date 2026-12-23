@@ -5,7 +5,7 @@ import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import prisma from "@/lib/prisma";
 import { env } from "@/lib/env";
 import { DEMO_ASSET_PREFIX } from "@/lib/constants/demo";
-import { S3Client } from "@/lib/S3Client";
+import { S3Client } from "@/lib/s3/client";
 
 export type DiscardResult = "deleted" | "not-owned" | "missing";
 

@@ -1,24 +1,13 @@
 import { RenderDescription } from "@/components/rich-text-editor/RenderDescription";
 import { ExpandableContent } from "@/components/ui/expandable-content";
-import { type JSONContent } from "@tiptap/react";
+import { parseRichText } from "@/components/rich-text-editor/parse-rich-text";
 
 interface DescriptionSectionProps {
   description: string | null;
 }
 
-function parseDescription(description: string | null): JSONContent | null {
-  if (!description) return null;
-  try {
-    const parsed = JSON.parse(description) as JSONContent;
-    if (!parsed || typeof parsed !== "object") return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
 export function DescriptionSection({ description }: DescriptionSectionProps) {
-  const parsed = parseDescription(description);
+  const parsed = parseRichText(description);
   if (!parsed) return null;
 
   return (

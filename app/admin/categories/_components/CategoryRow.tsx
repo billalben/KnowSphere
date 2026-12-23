@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
+import { ConfirmDeleteDialog } from "@/components/general/ConfirmDeleteDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,11 +18,16 @@ import { cn } from "@/lib/utils";
 
 import type { tAdminCategory } from "@/app/data/admin/admin-get-categories";
 
+import { deleteCategoryAction } from "../actions";
+
 interface CategoryRowProps {
   category: tAdminCategory;
 }
 
 export function CategoryRow({ category }: CategoryRowProps) {
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const coursesLabel = `${category.courseCount} ${category.courseCount === 1 ? "course" : "courses"}`;
+
   return (
     <div className="group flex flex-col rounded-xl border border-border bg-card text-card-foreground shadow-xs transition-shadow hover:shadow-md">
       <div className="flex flex-1 flex-col gap-3 p-5">
@@ -59,9 +66,7 @@ export function CategoryRow({ category }: CategoryRowProps) {
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
-                render={
-                  <Link href={`/admin/categories/${category.id}/delete`} />
-                }
+                onClick={() => setIsDeleteOpen(true)}
               >
                 <Trash2Icon />
                 Delete
@@ -72,8 +77,7 @@ export function CategoryRow({ category }: CategoryRowProps) {
 
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Badge variant="secondary" className="tabular-nums">
-            {category.courseCount}{" "}
-            {category.courseCount === 1 ? "course" : "courses"}
+            {coursesLabel}
           </Badge>
         </div>
       </div>
@@ -92,14 +96,28 @@ export function CategoryRow({ category }: CategoryRowProps) {
         <Button
           variant="destructive"
           size="sm"
-          render={<Link href={`/admin/categories/${category.id}/delete`} />}
-          nativeButton={false}
+          onClick={() => setIsDeleteOpen(true)}
           className="flex-1"
         >
           <Trash2Icon className="size-4" />
           Delete
         </Button>
       </div>
+
+      <ConfirmDeleteDialog
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+        title="Delete category?"
+        description={
+          <>
+            This permanently deletes <strong>{category.name}</strong>.
+            {category.courseCount > 0
+              ? ` It will be removed from ${coursesLabel}, which will stay.`
+              : null}
+          </>
+        }
+        action={deleteCategoryAction.bind(null, { id: category.id })}
+      />
     </div>
   );
 }

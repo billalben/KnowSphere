@@ -7,9 +7,9 @@ import { Loader2Icon, PlayCircleIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { tryCatch } from "@/hooks/try-catch";
+import { tryCatch } from "@/lib/try-catch";
 
-import { enrollInCourseAction } from "../actions";
+import { enrollInCourseAction } from "../_actions/enroll";
 
 interface EnrollmentButtonProps {
   courseId: string;

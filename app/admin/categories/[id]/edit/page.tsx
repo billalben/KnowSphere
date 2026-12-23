@@ -7,7 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@/components/layout/PageHeader";
 import prisma from "@/lib/prisma";
 
 import { CategoryForm } from "../../_components/CategoryForm";

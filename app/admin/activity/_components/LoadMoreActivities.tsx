@@ -12,7 +12,7 @@ import { mergeLiveness } from "@/app/data/admin/activity-types";
 import { Button } from "@/components/ui/button";
 
 import { ActivityRow } from "./ActivityRow";
-import { loadMoreActivitiesAction } from "./actions";
+import { loadMoreActivitiesAction } from "../actions";
 
 type LoadMoreProps = {
   initialItems: tActivityItem[];

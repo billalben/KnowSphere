@@ -1,22 +1,18 @@
+"use client";
+
+import { ConfirmDeleteDialog } from "@/components/general/ConfirmDeleteDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExpandableContent } from "@/components/ui/expandable-content";
 import { type tContactMessage } from "@/app/data/admin/admin-get-contact-messages";
+import { formatDate } from "@/lib/format/date";
 import { MailIcon, Trash2Icon, UserIcon } from "lucide-react";
 import Link from "next/link";
 
+import { deleteContactMessage } from "../actions";
+
 interface ContactMessageCardProps {
   message: tContactMessage;
-}
-
-function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
 }
 
 export function ContactMessageCard({ message }: ContactMessageCardProps) {
@@ -57,7 +53,10 @@ export function ContactMessageCard({ message }: ContactMessageCardProps) {
 
         <div className="flex items-center justify-between gap-2 border-t border-border pt-3 text-xs">
           <span className="text-muted-foreground">
-            {formatDate(message.createdAt)}
+            {formatDate(message.createdAt, {
+              hour: "numeric",
+              minute: "2-digit",
+            })}
           </span>
         </div>
       </div>
@@ -75,20 +74,22 @@ export function ContactMessageCard({ message }: ContactMessageCardProps) {
           <MailIcon className="size-4" />
           Reply
         </Button>
-        <Button
-          render={
-            <Link
-              href={`/admin/contact-messages/${message.id}/delete`}
-            />
+        <ConfirmDeleteDialog
+          title="Delete message?"
+          description={
+            <>
+              This permanently deletes the message from{" "}
+              <strong>{message.name}</strong> ({message.email}).
+            </>
           }
-          variant="destructive"
-          size="sm"
-          nativeButton={false}
-          className="flex-1"
-        >
-          <Trash2Icon className="size-4" />
-          Delete
-        </Button>
+          action={deleteContactMessage.bind(null, { messageId: message.id })}
+          trigger={
+            <Button variant="destructive" size="sm" className="flex-1">
+              <Trash2Icon className="size-4" />
+              Delete
+            </Button>
+          }
+        />
       </div>
     </div>
   );

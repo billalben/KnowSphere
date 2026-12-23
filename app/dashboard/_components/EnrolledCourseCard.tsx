@@ -6,22 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { tEnrolledCourse } from "@/app/data/user/get-my-enrolled-courses";
+import { formatDuration } from "@/lib/format/duration";
+import { formatEnumLabel } from "@/lib/format/enum-label";
 
 interface EnrolledCourseCardProps {
   course: tEnrolledCourse;
-}
-
-function formatLevel(level: tEnrolledCourse["level"]): string {
-  return level.charAt(0) + level.slice(1).toLowerCase();
-}
-
-function formatDuration(minutes: number): string {
-  if (!minutes || minutes <= 0) return "0 min";
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  if (hours === 0) return `${mins} min`;
-  if (mins === 0) return `${hours}h`;
-  return `${hours}h ${mins}min`;
 }
 
 export function EnrolledCourseCard({ course }: EnrolledCourseCardProps) {
@@ -47,7 +36,7 @@ export function EnrolledCourseCard({ course }: EnrolledCourseCardProps) {
       <CardContent className="flex flex-1 flex-col gap-4">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <Badge variant="secondary">{formatLevel(course.level)}</Badge>
+            <Badge variant="secondary">{formatEnumLabel(course.level)}</Badge>
             <span className="inline-flex items-center gap-1 text-muted-foreground">
               <BookOpenIcon className="size-3" aria-hidden />
               {course.chaptersCount} {chapterWord}

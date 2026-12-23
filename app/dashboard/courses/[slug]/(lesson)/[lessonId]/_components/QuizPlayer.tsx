@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { tryCatch } from "@/hooks/try-catch";
+import { tryCatch } from "@/lib/try-catch";
 import type {
   tUserLessonQuiz,
   tUserQuizAnswer,
@@ -18,7 +18,7 @@ import type {
 } from "@/app/data/user/get-lesson-quiz";
 import { cn } from "@/lib/utils";
 
-import { gradeQuizAnswerAction, type tQuizGrade } from "../quiz-actions";
+import { gradeQuizAnswerAction, type tQuizGrade } from "../_actions/quiz";
 
 interface QuizPlayerProps {
   quiz: tUserLessonQuiz;
@@ -295,7 +295,7 @@ function SingleQuestionBody({
 
   return (
     <RadioGroup
-      value={value}
+      value={value ?? null}
       onValueChange={(next) => onSingleChange(String(next))}
     >
       <ul className="flex flex-col gap-2">

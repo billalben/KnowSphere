@@ -1,6 +1,6 @@
 import { adminGetCourse } from "@/app/data/admin/admin-get-course";
 import { adminGetCategoryOptions } from "@/app/data/admin/admin-get-category-options";
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EditCourseForm } from "./_components/EditCourseForm";
 import { EditCourseStructureForm } from "./_components/EditCourseStructureForm";

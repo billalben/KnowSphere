@@ -2,6 +2,7 @@
 
 import { tAdminCourse } from "@/app/data/admin/admin-get-courses";
 import { CourseImage } from "@/components/general/CourseImage";
+import { ConfirmDeleteDialog } from "@/components/general/ConfirmDeleteDialog";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
@@ -11,7 +12,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { formatPrice } from "@/lib/format-price";
+import { formatEnumLabel } from "@/lib/format/enum-label";
+import { formatPrice } from "@/lib/format/price";
+import { formatDuration } from "@/lib/format/duration";
 import {
   ClockIcon,
   EyeIcon,
@@ -21,21 +24,17 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+
+import { deleteCourse } from "../_actions/delete-course";
 
 interface iAppProps {
   course: tAdminCourse;
 }
 
-function formatDuration(minutes: number): string {
-  if (!minutes || minutes <= 0) return "0 min";
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  if (hours === 0) return `${mins} min`;
-  if (mins === 0) return `${hours}h`;
-  return `${hours}h ${mins}min`;
-}
-
 export function AdminCourseCard({ course }: iAppProps) {
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+
   return (
     <div className="group relative flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground shadow-xs border border-border transition-shadow hover:shadow-lg">
       <div className="relative aspect-video w-full overflow-hidden bg-muted">
@@ -47,7 +46,7 @@ export function AdminCourseCard({ course }: iAppProps) {
         />
         {course.status && (
           <Badge className="absolute" style={{ top: 8, left: 8 }}>
-            {course.status.charAt(0) + course.status.slice(1).toLowerCase()}
+            {formatEnumLabel(course.status)}
           </Badge>
         )}
       </div>
@@ -87,7 +86,7 @@ export function AdminCourseCard({ course }: iAppProps) {
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
-                render={<Link href={`/admin/courses/${course.id}/delete`} />}
+                onClick={() => setIsDeleteOpen(true)}
               >
                 <Trash2Icon />
                 Delete
@@ -113,6 +112,19 @@ export function AdminCourseCard({ course }: iAppProps) {
           </span>
         </div>
       </div>
+
+      <ConfirmDeleteDialog
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+        title="Delete course?"
+        description={
+          <>
+            This permanently deletes <strong>{course.title}</strong>, including
+            all chapters, lessons, enrollments and reviews.
+          </>
+        }
+        action={deleteCourse.bind(null, { courseId: course.id })}
+      />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { levelStyles } from "@/components/general/LevelBadge";
 import { Badge } from "@/components/ui/badge";
 import { type tCourseDetail } from "@/app/data/course/get-course-by-slug";
 import {
@@ -10,7 +11,9 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-import { formatDate, formatDuration } from "../_lib/format-duration";
+import { formatDate } from "@/lib/format/date";
+import { formatEnumLabel } from "@/lib/format/enum-label";
+import { formatDuration } from "@/lib/format/duration";
 
 interface CourseInfoTagsProps {
   course: tCourseDetail;
@@ -18,27 +21,19 @@ interface CourseInfoTagsProps {
   className?: string;
 }
 
-const levelStyles: Record<string, string> = {
-  BEGINNER: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  INTERMEDIATE: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  ADVANCED: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
-};
-
 export function CourseInfoTags({
   course,
   totalLessons,
   className,
 }: CourseInfoTagsProps) {
-  const levelLabel =
-    course.level.charAt(0) + course.level.slice(1).toLowerCase();
   const chaptersCount = course.courseChapters.length;
 
   const tags = [
     {
       key: "level",
       icon: GraduationCapIcon,
-      label: levelLabel,
-      className: levelStyles[course.level] ?? undefined,
+      label: formatEnumLabel(course.level),
+      className: levelStyles[course.level],
     },
     {
       key: "duration",

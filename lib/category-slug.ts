@@ -1,4 +1,4 @@
-import { formatSlug } from "@/lib/formatSlug";
+import { formatSlug } from "@/lib/format/slug";
 
 export function deriveBaseSlug(name: string): string {
   const slug = formatSlug(name);

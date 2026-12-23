@@ -2,38 +2,22 @@
 
 import { Badge } from "@/components/ui/badge";
 import { CourseImage } from "@/components/general/CourseImage";
+import { LevelBadge } from "@/components/general/LevelBadge";
 import { RatingBadge } from "@/components/general/RatingBadge";
 import { cn } from "@/lib/utils";
-import { formatPrice } from "@/lib/format-price";
-import { ClockIcon, GraduationCapIcon, PlayCircleIcon } from "lucide-react";
+import { formatPrice } from "@/lib/format/price";
+import { ClockIcon, PlayCircleIcon } from "lucide-react";
 import Link from "next/link";
 
 import { type tCourse } from "@/app/data/course/get-all-courses";
+import { formatDuration } from "@/lib/format/duration";
 
 interface CourseCardProps {
   course: tCourse;
   className?: string;
 }
 
-function formatDuration(minutes: number): string {
-  if (!minutes || minutes <= 0) return "0 min";
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  if (hours === 0) return `${mins} min`;
-  if (mins === 0) return `${hours}h`;
-  return `${hours}h ${mins}m`;
-}
-
-const levelStyles: Record<string, string> = {
-  BEGINNER: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  INTERMEDIATE: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  ADVANCED: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
-};
-
 export function CourseCard({ course, className }: CourseCardProps) {
-  const levelLabel =
-    course.level.charAt(0) + course.level.slice(1).toLowerCase();
-
   return (
     <Link
       href={`/courses/${course.slug}`}
@@ -51,17 +35,11 @@ export function CourseCard({ course, className }: CourseCardProps) {
         />
         <div className="absolute inset-0 bg-linear-to-t from-black/30 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
-        <div className="absolute top-3 left-3 flex rounded-full bg-background/90 backdrop-blur-sm">
-          <Badge
-            className={
-              levelStyles[course.level] ??
-              "bg-secondary text-secondary-foreground"
-            }
-          >
-            <GraduationCapIcon className="size-3" />
-            {levelLabel}
-          </Badge>
-        </div>
+        <LevelBadge
+          level={course.level}
+          onImage
+          className="absolute top-3 left-3"
+        />
 
         <div className="absolute top-3 right-3">
           <Badge className="bg-background/90 text-foreground backdrop-blur-sm tabular-nums">

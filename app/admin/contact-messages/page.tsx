@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@/components/layout/PageHeader";
 
 import { ContactMessagesList } from "./_components/ContactMessagesList";
 import { ContactMessagesListSkeleton } from "./_components/ContactMessagesListSkeleton";

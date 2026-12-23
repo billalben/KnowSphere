@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import prisma from "@/lib/prisma";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { MAX_CATEGORIES } from "@/lib/constants/categories";
 
 import { CategoriesList } from "./_components/CategoriesList";

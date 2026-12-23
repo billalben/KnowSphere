@@ -20,7 +20,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import Stripe from "stripe";
 
 import { DEMO_ASSET_PREFIX } from "../lib/constants/demo";
-import { formatSlug } from "../lib/formatSlug";
+import { formatSlug } from "../lib/format/slug";
 import { Prisma, PrismaClient } from "../lib/generated/prisma/client";
 import { COURSES } from "./seed/courses";
 import {

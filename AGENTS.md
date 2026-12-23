@@ -38,8 +38,8 @@ Notes for OpenCode sessions working in this repo.
 
 ## Routing & layout
 
-- App Router. Route groups: `app/(auth)/` (login, verify-request), `app/(public)/` (landing: home, `/courses`, `/courses/[slug]`, `/contact`, `/terms`, `/privacy`, `/license`, `/payment/{success,cancel}`, `/certificates/[code]`). Plain folders: `app/admin/` (dashboard, courses, projects, contact-messages) and `app/not-admin/`.
-- Admin layout (`app/admin/layout.tsx`) wraps everything under `/admin` with the shadcn sidebar/header in `app/admin/_components/`.
+- App Router. Route groups: `app/(auth)/` (login, verify-request), `app/(public)/` (landing: home, `/courses`, `/courses/[slug]`, `/contact`, `/terms`, `/privacy`, `/license`, `/payment/{success,cancel}`, `/certificates/[code]`). Plain folders: `app/admin/` (dashboard, courses, categories, reviews, activity, contact-messages) and `app/not-admin/`.
+- Admin layout (`app/admin/layout.tsx`) wraps everything under `/admin` in the shared `AppShell` (`components/layout/`), with its links in `app/admin/_components/admin-nav.tsx`. `/dashboard` uses the same shell with `dashboard-nav.tsx`.
 - API routes: `app/api/auth/[...all]` (better-auth), `app/api/s3/upload` and `app/api/s3/delete` (presigned Tigris uploads), `app/api/webhook/stripe/route.ts` (Stripe checkout completion; forwards via `pnpm stripe:listen` in dev), `app/api/admin/activity/export/route.ts` (CSV export of admin activity log).
 - Default to **server components**; only add `"use client"` when you need state, effects, or browser-only APIs. Pair client-only subtrees with a server parent that passes plain props (see the FAQ pattern: `FAQ.tsx` server + `FaqList.tsx` client).
 
@@ -67,7 +67,7 @@ Notes for OpenCode sessions working in this repo.
 ## Image / S3 (Tigris)
 
 - `next.config.ts` allows `images.remotePatterns` for `${NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES}.<host>`, where `<host>` is derived from `AWS_ENDPOINT_URL_S3` (currently `t3.storage.dev`). Presigned URLs are generated from that same endpoint, so the two stay in sync.
-- Files are uploaded via presigned URLs from `/api/s3/upload`, stored on Tigris (S3-compatible) via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` (`lib/S3Client.ts`).
+- Files are uploaded via presigned URLs from `/api/s3/upload`, stored on Tigris (S3-compatible) via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` (`lib/s3/client.ts`).
 - Stale `PendingUpload` rows/objects are swept by `sweepOrphanUploads` (`lib/s3/discard-upload.ts`). Today it is **manual-only**, triggered by the admin cleanup button (`cleanupOrphanUploadsAction`); it is not scheduled. If you add scheduling, expose it via a cron route instead of changing the manual path.
 
 ## Versions that bite
@@ -76,6 +76,10 @@ Notes for OpenCode sessions working in this repo.
 
 ## Conventions (avoid regressions)
 
+- **Server actions** sit beside their route, never in `_components/`: one file is `actions.ts`, several are `_actions/<topic>.ts`. Rate-limit them with `createActionGuard` (`lib/action-guard.ts`).
+- **Files in `lib/` are kebab-case**; display formatting goes in `lib/format/` (duration, date, price, slug, initials, enum labels). Check there before writing a helper.
+- **Deleting** something in the admin uses `ConfirmDeleteDialog`, not a separate page.
+- **Demo content**: `pnpm db:seed` (`prisma/seed.ts`) only adds missing rows; `--refresh-dates` moves demo activity to today.
 - Never read `process.env` in app code — go through `lib/env.ts` (add the var there and to `.env.example`; update `experimental__runtimeEnv` for `NEXT_PUBLIC_*`).
 - Money is integer cents end-to-end (`Course.priceCents`, `Enrollment.amount`); convert to/from dollars only at the display/input edge.
 - Every admin page/mutation starts with `await requireAdmin()`. The `proxy.ts` gate is a convenience redirect, not the authorisation boundary.

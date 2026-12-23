@@ -12,17 +12,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { tryCatch } from "@/hooks/try-catch";
+import { tryCatch } from "@/lib/try-catch";
 import {
   type tCommentPage,
   type tCommentSort,
   type tLessonCommentView,
 } from "@/types/comments";
 
-import {
-  createCommentAction,
-  getCommentsPageAction,
-} from "../../_lib/comment-actions";
+import { getCommentsPageAction } from "../../_actions/comment-pages";
+import { createCommentAction } from "../../_actions/comments";
 import { CommentForm } from "./CommentForm";
 import { CommentItem } from "./CommentItem";
 

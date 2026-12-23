@@ -1,12 +1,17 @@
+"use client";
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExpandableContent } from "@/components/ui/expandable-content";
+import { ConfirmDeleteDialog } from "@/components/general/ConfirmDeleteDialog";
 import { StarRating } from "@/components/general/StarRating";
 import { RelativeTime } from "@/components/general/RelativeTime";
 import { type tAdminReview } from "@/app/data/admin/admin-get-reviews";
 import { BookOpenIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
+
+import { deleteReviewAction } from "../actions";
 
 interface ReviewRowProps {
   review: tAdminReview;
@@ -77,18 +82,23 @@ export function ReviewRow({ review }: ReviewRowProps) {
       </div>
 
       <div className="flex items-center gap-2 border-t border-border p-3">
-        <Button
-          render={
-            <Link href={`/admin/reviews/${review.id}/delete`} />
+        <ConfirmDeleteDialog
+          title="Delete review?"
+          description={
+            <>
+              This permanently deletes the review from{" "}
+              <strong>{review.user.name}</strong> on{" "}
+              <strong>{review.course.title}</strong>.
+            </>
           }
-          variant="destructive"
-          size="sm"
-          nativeButton={false}
-          className="w-full"
-        >
-          <Trash2Icon className="size-4" />
-          Delete
-        </Button>
+          action={deleteReviewAction.bind(null, { reviewId: review.id })}
+          trigger={
+            <Button variant="destructive" size="sm" className="w-full">
+              <Trash2Icon className="size-4" />
+              Delete
+            </Button>
+          }
+        />
       </div>
     </div>
   );
