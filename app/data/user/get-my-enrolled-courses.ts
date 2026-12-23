@@ -26,6 +26,8 @@ export async function getMyEnrolledCourses(): Promise<tEnrolledCourse[]> {
     where: {
       userId: session.user.id,
       status: "Active",
+      // Drafts can't be opened by learners, so don't list them.
+      course: { status: { not: "DRAFT" } },
     },
     orderBy: { updatedAt: "desc" },
     select: {

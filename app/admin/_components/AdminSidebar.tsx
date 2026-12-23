@@ -6,13 +6,10 @@ import { usePathname } from "next/navigation";
 import {
   LayersIcon,
   PlusCircleIcon,
-  SettingsIcon,
   LayoutDashboardIcon,
   BookCheckIcon,
-  FolderIcon,
   HistoryIcon,
   MessageCircleIcon,
-  MessageCircleQuestionMarkIcon,
   StarIcon,
   TagIcon,
 } from "lucide-react";
@@ -32,7 +29,6 @@ import Link from "next/link";
 import NavUser from "@/components/nav-user";
 
 function isNavItemActive(pathname: string, url: string) {
-  if (url === "#") return false;
   const segmentCount = url.split("/").filter(Boolean).length;
   if (segmentCount <= 1) return pathname === url;
   return pathname === url || pathname.startsWith(url + "/");
@@ -63,11 +59,6 @@ export function AdminSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
       icon: <StarIcon size={16} />,
     },
     {
-      title: "Projects",
-      url: "/admin/projects",
-      icon: <FolderIcon size={16} />,
-    },
-    {
       title: "Activity",
       url: "/admin/activity",
       icon: <HistoryIcon size={16} />,
@@ -76,19 +67,6 @@ export function AdminSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
       title: "Messages",
       url: "/admin/contact-messages",
       icon: <MessageCircleIcon size={16} />,
-    },
-  ];
-
-  const navSecondary = [
-    {
-      title: "Settings",
-      url: "/admin/settings",
-      icon: <SettingsIcon size={16} />,
-    },
-    {
-      title: "Get Help",
-      url: "#",
-      icon: <MessageCircleQuestionMarkIcon size={16} />,
     },
   ];
 
@@ -112,11 +90,6 @@ export function AdminSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
       {/* Sidebar Content */}
       <SidebarContent>
         <NavMain items={navMain} pathname={pathname} />
-        <NavSecondary
-          items={navSecondary}
-          pathname={pathname}
-          className="mt-auto"
-        />
       </SidebarContent>
 
       {/* Sidebar Footer */}
@@ -159,37 +132,6 @@ function NavMain({ items, pathname }: NavMainProps) {
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton
                 title={item.title}
-                isActive={isNavItemActive(pathname, item.url)}
-                render={<Link href={item.url} />}
-              >
-                {item.icon}
-                <span>{item.title}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
-  );
-}
-
-interface NavSecondaryProps {
-  items: IItems[];
-  pathname: string;
-}
-
-function NavSecondary({
-  items,
-  pathname,
-  ...props
-}: NavSecondaryProps & React.ComponentPropsWithoutRef<typeof SidebarGroup>) {
-  return (
-    <SidebarGroup {...props}>
-      <SidebarGroupContent>
-        <SidebarMenu>
-          {items.map((item) => (
-            <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton
                 isActive={isNavItemActive(pathname, item.url)}
                 render={<Link href={item.url} />}
               >

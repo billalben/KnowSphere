@@ -50,10 +50,15 @@ export async function enrollInCourseAction({
         priceCents: true,
         stripePriceId: true,
         slug: true,
+        status: true,
       },
     });
 
-    if (!course) return errorResponse("Course not found", null);
+    // Draft and archived courses have no public page, so their ids must not be
+    // enrollable either.
+    if (!course || course.status !== "PUBLISHED") {
+      return errorResponse("Course not found", null);
+    }
 
     const isFree = course.priceCents === 0;
 
@@ -159,7 +164,7 @@ export async function enrollInCourseAction({
           },
         ],
         mode: "payment",
-        success_url: `${env.BETTER_AUTH_URL}/payment/success`,
+        success_url: `${env.BETTER_AUTH_URL}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${env.BETTER_AUTH_URL}/payment/cancel`,
         metadata: {
           userId: session.user.id,

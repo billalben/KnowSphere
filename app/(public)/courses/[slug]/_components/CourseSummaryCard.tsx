@@ -72,7 +72,6 @@ const BENEFITS: BenefitItemProps[] = [
   { icon: AwardIcon, label: "Certificate of completion" },
   { icon: SmartphoneIcon, label: "Access on mobile" },
   { icon: MonitorIcon, label: "Access on desktop" },
-  { icon: PlayCircleIcon, label: "Downloadable resources" },
 ];
 
 export function CourseSummaryCard({
@@ -112,14 +111,9 @@ export function CourseSummaryCard({
             <CardTitle className="text-3xl font-bold tracking-tight">
               {formatPrice(course.priceCents)}
             </CardTitle>
-            {!isFree && (
-              <span className="text-sm text-muted-foreground line-through">
-                ${((course.priceCents * 1.5) / 100).toFixed(2)}
-              </span>
-            )}
           </div>
           <p className="text-xs text-muted-foreground">
-            One-time payment • Lifetime access
+            {isFree ? "Lifetime access" : "One-time payment • Lifetime access"}
           </p>
           {ratingCount > 0 ? (
             <RatingBadge

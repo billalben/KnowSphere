@@ -79,7 +79,9 @@ export async function getCourseForLearning({
     },
   });
 
-  if (!course || course.status !== "PUBLISHED") {
+  // Archiving only removes a course from the catalog. Learners who already
+  // enrolled keep access; the enrollment check below covers everyone else.
+  if (!course || course.status === "DRAFT") {
     notFound();
   }
 

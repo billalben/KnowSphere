@@ -1,31 +1,12 @@
 import Link from "next/link";
-import {
-  ArrowRightIcon,
-  BookOpenIcon,
-  GraduationCapIcon,
-  SparklesIcon,
-  UsersIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRightIcon, SparklesIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 
-interface StatItem {
-  icon: LucideIcon;
-  value: string;
-  label: string;
-}
-
 interface HeroProps {
   isAuthenticated: boolean;
 }
-
-const STATS: StatItem[] = [
-  { icon: UsersIcon, value: "10K+", label: "Active learners" },
-  { icon: BookOpenIcon, value: "200+", label: "Expert courses" },
-  { icon: GraduationCapIcon, value: "50+", label: "Instructors" },
-];
 
 export function Hero({ isAuthenticated }: HeroProps) {
   return (
@@ -100,18 +81,6 @@ export function Hero({ isAuthenticated }: HeroProps) {
               Sign In
             </Link>
           )}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4 pt-6">
-          {STATS.map((stat) => (
-            <div key={stat.label} className="flex items-center gap-2 text-sm">
-              <stat.icon className="size-4 text-primary" aria-hidden />
-              <span className="font-semibold tabular-nums text-foreground">
-                {stat.value}
-              </span>
-              <span className="text-muted-foreground">{stat.label}</span>
-            </div>
-          ))}
         </div>
       </div>
     </section>

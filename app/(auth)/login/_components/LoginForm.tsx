@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 import { GithubIcon, LoaderIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 
 interface LoginFormProps {
@@ -46,21 +46,24 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
     });
   }
 
-  function signInWithEmail() {
+  function signInWithEmail(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (emailPending) return;
+
     startEmailTransition(async () => {
       await authClient.emailOtp.sendVerificationOtp({
         email,
         type: "sign-in",
         fetchOptions: {
           onSuccess: () => {
-            toast.success("OTP sent to your email!");
+            toast.success("Code sent. Check your inbox.");
             router.push(
               `/verify-request?email=${encodeURIComponent(email)}&redirect=${encodeURIComponent(redirectTo)}`,
             );
           },
           onError: (error) => {
             console.error("Error sending OTP:", error);
-            toast.error(`Error sending OTP: ${error.error.message}`);
+            toast.error(`Couldn't send the code: ${error.error.message}`);
           },
         },
       });
@@ -70,9 +73,9 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">Welcome Back</CardTitle>
+        <CardTitle className="text-xl">Welcome to KnowSphere</CardTitle>
         <CardDescription>
-          Please login with your GitHub account to continue.
+          Sign in with GitHub, or get a one-time code by email.
         </CardDescription>
       </CardHeader>
 
@@ -91,7 +94,7 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
           ) : (
             <>
               <GithubIcon size={16} />
-              Login with GitHub
+              Continue with GitHub
             </>
           )}
         </Button>
@@ -105,12 +108,13 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
           </span>
         </div>
 
-        <div className="space-y-4">
+        <form className="space-y-4" onSubmit={signInWithEmail}>
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
               type="email"
+              autoComplete="email"
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -119,8 +123,8 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
           </div>
 
           <Button
+            type="submit"
             className="w-full"
-            onClick={signInWithEmail}
             disabled={emailPending || !email}
           >
             {emailPending ? (
@@ -129,10 +133,10 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
                 Sending...
               </>
             ) : (
-              <>Send OTP</>
+              <>Email me a code</>
             )}
           </Button>
-        </div>
+        </form>
       </CardContent>
     </Card>
   );

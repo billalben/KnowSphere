@@ -101,6 +101,11 @@ export function QuizPlayer({ quiz }: QuizPlayerProps) {
     setFinished(false);
   }
 
+  function reviewAnswers() {
+    setStep(0);
+    setFinished(false);
+  }
+
   function tryAgain() {
     setSelections({});
     setResults({});
@@ -135,15 +140,16 @@ export function QuizPlayer({ quiz }: QuizPlayerProps) {
           </p>
           {correctCount < totalQuestions && (
             <p className="mt-1 text-xs text-muted-foreground">
-              Go back through the questions to review the explanations.
+              Review your answers to see the explanations, or try again.
             </p>
           )}
         </div>
 
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={tryAgain}>
             Try again
           </Button>
+          <Button onClick={reviewAnswers}>Review answers</Button>
         </div>
       </div>
     );

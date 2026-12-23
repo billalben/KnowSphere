@@ -33,7 +33,7 @@ const FAQS: FaqItem[] = [
     id: "certificate",
     question: "Do I get a certificate after completing a course?",
     answer:
-      "Yes. Finish every lesson in a paid course and your certificate of completion is generated automatically. It's shareable on LinkedIn, downloadable as PDF, and includes a unique verification URL.",
+      "Yes. Finish every lesson in a course and your certificate of completion is generated automatically. You can print it or share its public link, which anyone can use to verify it.",
   },
   {
     id: "lifetime",
