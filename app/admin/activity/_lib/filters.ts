@@ -39,9 +39,6 @@ export const ENTITY_TYPES = [
   "USER",
 ] as const;
 
-export type ActionFilter = (typeof ACTIVITY_ACTIONS)[number];
-export type EntityFilter = (typeof ENTITY_TYPES)[number];
-
 export function parseActionParam(
   value: string | undefined,
 ): ActivityAction | null {
@@ -64,4 +61,10 @@ export function parseEntityIdParam(value: string | undefined): string | null {
   if (!value) return null;
   const trimmed = value.trim();
   return trimmed.length === 0 ? null : trimmed;
+}
+
+/** Dates travel as milliseconds. */
+export function parseDateParam(value: string | null | undefined): Date | null {
+  const time = Number(value);
+  return Number.isFinite(time) && time > 0 ? new Date(time) : null;
 }

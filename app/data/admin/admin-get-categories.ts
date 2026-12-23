@@ -1,33 +1,43 @@
 import "server-only";
 
+import type { Prisma } from "@/lib/generated/prisma/client";
+import { findPage } from "@/lib/pagination";
 import prisma from "@/lib/prisma";
+
 import { requireAdminView } from "./require-admin";
 
-export async function adminGetCategories() {
-  await requireAdminView();
-
-  const categories = await prisma.category.findMany({
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      createdAt: true,
-      updatedAt: true,
-      _count: {
-        select: { courses: true },
-      },
-    },
-    orderBy: { name: "asc" },
-  });
-
-  return categories.map((c) => ({
-    id: c.id,
-    name: c.name,
-    slug: c.slug,
-    createdAt: c.createdAt,
-    updatedAt: c.updatedAt,
-    courseCount: c._count.courses,
-  }));
+interface CategoryQuery {
+  q?: string;
+  page?: number;
+  pageSize?: number;
 }
 
-export type tAdminCategory = Awaited<ReturnType<typeof adminGetCategories>>[number];
+export async function adminGetCategories({ q, page, pageSize }: CategoryQuery) {
+  await requireAdminView();
+
+  const where: Prisma.CategoryWhereInput = q
+    ? { name: { contains: q, mode: "insensitive" } }
+    : {};
+
+  return findPage(
+    { page, pageSize },
+    () => prisma.category.count({ where }),
+    (range) =>
+      prisma.category.findMany({
+        where,
+        orderBy: [{ name: "asc" }, { id: "asc" }],
+        ...range,
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          updatedAt: true,
+          _count: { select: { courses: true } },
+        },
+      }),
+  );
+}
+
+export type tAdminCategory = Awaited<
+  ReturnType<typeof adminGetCategories>
+>["items"][number];

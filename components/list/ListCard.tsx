@@ -15,6 +15,8 @@ interface ListCardProps {
   /** Small picture or icon beside the title. */
   icon?: ReactNode;
   title: ReactNode;
+  /** Use h3 when the list sits under a section heading. */
+  titleAs?: "h2" | "h3";
   subtitle?: ReactNode;
   /** The row menu. */
   menu?: ReactNode;
@@ -28,6 +30,7 @@ export function ListCard({
   cover,
   icon,
   title,
+  titleAs: Title = "h2",
   subtitle,
   menu,
   children,
@@ -42,7 +45,7 @@ export function ListCard({
         <div className="flex items-start gap-3">
           {icon}
           <div className="min-w-0 flex-1">
-            <h2 className="truncate font-medium">{title}</h2>
+            <Title className="truncate font-medium">{title}</Title>
             {subtitle ? (
               <div className="truncate text-xs text-muted-foreground">
                 {subtitle}

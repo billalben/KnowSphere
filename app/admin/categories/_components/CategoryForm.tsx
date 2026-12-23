@@ -17,39 +17,29 @@ import {
 import { Input } from "@/components/ui/input";
 import { tryCatch } from "@/lib/try-catch";
 import { categorySchema, type CategorySchemaType } from "@/lib/zod-schemas";
-import type { tApiResponse } from "@/types/api";
 
-import {
-  createCategoryAction,
-  updateCategoryAction,
-} from "../actions";
+import { createCategoryAction, updateCategoryAction } from "../actions";
 
-type CategoryFormProps = {
-  mode: "create" | "edit";
-  categoryId?: string;
-  defaultName?: string;
-  onSuccess?: () => void;
-};
+interface CategoryFormProps {
+  /** The category to edit. Leave out to create one. */
+  category?: { id: string; name: string };
+  /** Called after saving, and on cancel. */
+  onDone: () => void;
+}
 
-export function CategoryForm({
-  mode,
-  categoryId,
-  defaultName = "",
-  onSuccess,
-}: CategoryFormProps) {
+export function CategoryForm({ category, onDone }: CategoryFormProps) {
   const [isPending, startTransition] = useTransition();
 
   const form = useForm<CategorySchemaType>({
     resolver: zodResolver(categorySchema),
-    defaultValues: { name: defaultName },
+    defaultValues: { name: category?.name ?? "" },
   });
 
   const onSubmit = (values: CategorySchemaType) => {
     startTransition(async () => {
-      const action =
-        mode === "create"
-          ? createCategoryAction({ name: values.name })
-          : updateCategoryAction({ id: categoryId!, name: values.name });
+      const action = category
+        ? updateCategoryAction({ id: category.id, name: values.name })
+        : createCategoryAction({ name: values.name });
 
       const { data: result, error } = await tryCatch(action);
 
@@ -60,8 +50,7 @@ export function CategoryForm({
 
       if (result?.status === "success") {
         toast.success(result.message);
-        form.reset({ name: "" });
-        onSuccess?.();
+        onDone();
       } else if (result?.status === "error") {
         toast.error(result.message);
       }
@@ -96,16 +85,24 @@ export function CategoryForm({
         />
 
         <Field orientation="horizontal" className="justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onDone}
+            disabled={isPending}
+          >
+            Cancel
+          </Button>
           <Button type="submit" disabled={isPending}>
             {isPending ? (
               <>
                 <Loader2Icon className="size-4 animate-spin" />
-                {mode === "create" ? "Creating..." : "Saving..."}
+                Saving...
               </>
-            ) : mode === "create" ? (
-              "Create Category"
+            ) : category ? (
+              "Save changes"
             ) : (
-              "Save Changes"
+              "Create category"
             )}
           </Button>
         </Field>
@@ -113,5 +110,3 @@ export function CategoryForm({
     </form>
   );
 }
-
-export type { tApiResponse };

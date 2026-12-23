@@ -4,12 +4,10 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { ACTIVITY_PRESENTATION } from "@/lib/activity/activity-actions";
 
-import {
-  adminGetActivities,
-  type tActivityItem,
-} from "@/app/data/admin/admin-get-activities";
+import { adminExportActivities } from "@/app/data/admin/admin-get-activities";
 import {
   parseActionParam,
+  parseDateParam,
   parseEntityIdParam,
   parseEntityParam,
 } from "@/app/admin/activity/_lib/filters";
@@ -25,13 +23,6 @@ function csvEscape(value: unknown): string {
   return str;
 }
 
-function parseDateParam(value: string | null): Date | null {
-  if (!value) return null;
-  const num = Number(value);
-  if (!Number.isFinite(num) || num <= 0) return null;
-  return new Date(num);
-}
-
 export async function GET(request: NextRequest) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user) {
@@ -44,15 +35,17 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const entityType = parseEntityParam(params.get("entityType") ?? undefined);
   const entityId = parseEntityIdParam(params.get("entityId") ?? undefined);
-  const page = await adminGetActivities({
-    actorId: params.get("actorId") || null,
-    action: parseActionParam(params.get("action") ?? undefined),
-    entityType,
-    entityId: entityType ? entityId : null,
-    from: parseDateParam(params.get("from")),
-    to: parseDateParam(params.get("to")),
-    take: MAX_EXPORT,
-  });
+  const items = await adminExportActivities(
+    {
+      actorId: params.get("actorId") || null,
+      action: parseActionParam(params.get("action") ?? undefined),
+      entityType,
+      entityId: entityType ? entityId : null,
+      from: parseDateParam(params.get("from")),
+      to: parseDateParam(params.get("to")),
+    },
+    MAX_EXPORT,
+  );
 
   const rows: unknown[][] = [
     [
@@ -67,7 +60,7 @@ export async function GET(request: NextRequest) {
       "entityLabel",
       "metadata",
     ],
-    ...page.items.map((i: tActivityItem) => [
+    ...items.map((i) => [
       i.id,
       i.createdAt,
       i.actorId,

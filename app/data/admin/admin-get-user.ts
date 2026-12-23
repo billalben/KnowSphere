@@ -29,33 +29,6 @@ export async function adminGetUser(userId: string) {
           lessonComments: true,
         },
       },
-      enrollment: {
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          status: true,
-          amount: true,
-          createdAt: true,
-          course: {
-            select: {
-              id: true,
-              title: true,
-              courseChapters: {
-                select: {
-                  lessons: {
-                    select: {
-                      lessonProgress: {
-                        where: { userId, completed: true },
-                        select: { id: true },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
     },
   });
 
@@ -63,21 +36,10 @@ export async function adminGetUser(userId: string) {
   // Real people stay private: the demo only sees the fictional ones.
   if (isDemo && !user.email.endsWith(`@${DEMO_EMAIL_DOMAIN}`)) notFound();
 
-  const { enrollment, ...details } = user;
+  const paid = await prisma.enrollment.aggregate({
+    where: { userId, status: "Active" },
+    _sum: { amount: true },
+  });
 
-  return {
-    ...details,
-    enrollments: enrollment.map(({ course, ...rest }) => {
-      const lessons = course.courseChapters.flatMap((c) => c.lessons);
-      return {
-        ...rest,
-        course: { id: course.id, title: course.title },
-        lessonsCount: lessons.length,
-        completedCount: lessons.filter((l) => l.lessonProgress.length > 0)
-          .length,
-      };
-    }),
-  };
+  return { ...user, paidCents: paid._sum.amount ?? 0 };
 }
-
-export type tAdminUserDetail = Awaited<ReturnType<typeof adminGetUser>>;

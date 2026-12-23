@@ -1,37 +1,11 @@
 import { Prisma } from "@/lib/generated/prisma/client";
 
-import type {
-  SerializedLiveness,
-  tActivityItem,
-} from "@/app/data/admin/admin-get-activities";
+import type { tActivityItem } from "@/app/data/admin/activity-types";
 import { ENTITY_HREF_PREFIX } from "@/lib/activity/activity-actions";
 
-/**
- * True when the entity the activity row references still exists in the
- * database. Rows pointing at deleted entities render with a "Deleted" badge
- * and no link to avoid dangling navigation.
- *
- * Rows whose `entityType` has no per-row destination (CONTACT_MESSAGE,
- * CATEGORY) intentionally return `false` from `entityHref` already, so we
- * only need to check liveness for the families where it matters.
- */
-export function isEntityDeleted(
-  item: tActivityItem,
-  liveness: SerializedLiveness,
-): boolean {
-  if (!item.entityId) return false;
-  const alive = liveness[item.entityType];
-  if (!alive) return false;
-  return !alive.includes(item.entityId);
-}
-
-export function entityHref(
-  item: tActivityItem,
-  liveness?: SerializedLiveness,
-): string | null {
-  if (!item.entityId) return null;
-
-  if (liveness && isEntityDeleted(item, liveness)) return null;
+/** Where the thing an entry is about lives. Null when it is gone. */
+export function entityHref(item: tActivityItem): string | null {
+  if (!item.entityId || item.isEntityDeleted) return null;
 
   const prefix = ENTITY_HREF_PREFIX[item.entityType];
   if (!prefix) return null;
@@ -42,18 +16,13 @@ export function entityHref(
     item.entityType === "QUIZ"
   ) {
     const courseId = readMetadataString(item.metadata, "courseId");
-    if (!courseId) return null;
-    return `${prefix}/${courseId}/edit`;
+    return courseId ? `${prefix}/${courseId}/edit` : null;
   }
 
-  if (item.entityType === "COURSE") {
-    return `${prefix}/${item.entityId}/edit`;
-  }
+  if (item.entityType === "COURSE") return `${prefix}/${item.entityId}/edit`;
+  if (item.entityType === "USER") return `${prefix}/${item.entityId}`;
 
-  if (item.entityType === "REVIEW" || item.entityType === "USER") {
-    return `${prefix}/${item.entityId}`;
-  }
-
+  // The rest have no page of their own, only a list.
   return prefix;
 }
 

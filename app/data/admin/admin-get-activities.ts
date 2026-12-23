@@ -1,31 +1,11 @@
 import "server-only";
 
 import { Prisma, type ActivityAction, type ActivityEntityType } from "@/lib/generated/prisma/client";
+import { findPage, type PaginationInput } from "@/lib/pagination";
 import prisma from "@/lib/prisma";
 
-import {
-  type LivenessByType,
-  type tActivityFilterOptions,
-  type tActivityItem,
-} from "./activity-types";
+import type { tActivityFilterOptions, tActivityItem } from "./activity-types";
 import { requireAdminView } from "./require-admin";
-
-export type {
-  tActivityItem,
-  LivenessByType,
-  SerializedLiveness,
-  tActivityActorOption,
-  tActivityFilterOptions,
-} from "./activity-types";
-export { serializeLiveness, mergeLiveness, isEntityAlive } from "./activity-types";
-
-export type tActivityPage = {
-  items: tActivityItem[];
-  nextCursor: string | null;
-  liveness: LivenessByType;
-};
-
-const DEFAULT_TAKE = 20;
 
 export type ActivityQuery = {
   actorId?: string | null;
@@ -34,13 +14,6 @@ export type ActivityQuery = {
   entityId?: string | null;
   from?: Date | null;
   to?: Date | null;
-  cursor?: string | null;
-  take?: number;
-};
-
-type EntityIdGroup = {
-  type: ActivityEntityType;
-  ids: string[];
 };
 
 type EntityIdFetcher = (
@@ -96,51 +69,34 @@ const VISIBLE_TO_DEMO: Prisma.ActivityWhereInput = {
 };
 const HIDDEN_ACTOR = "Admin";
 
-async function computeLiveness(
-  groups: EntityIdGroup[],
-): Promise<LivenessByType> {
-  const map: LivenessByType = {};
+const ACTIVITY_SELECT = {
+  id: true,
+  createdAt: true,
+  actorType: true,
+  actorId: true,
+  actorNameSnapshot: true,
+  action: true,
+  entityType: true,
+  entityId: true,
+  entityLabel: true,
+  metadata: true,
+  actor: { select: { name: true, image: true } },
+} satisfies Prisma.ActivitySelect;
 
-  await Promise.all(
-    groups.map(async ({ type, ids }) => {
-      if (ids.length === 0) return;
-      const alive = await ENTITY_TABLE_FETCHERS[type](ids);
-      map[type] = new Set(alive.map((r) => r.id));
-    }),
-  );
+const NEWEST_FIRST = [
+  { createdAt: "desc" },
+  { id: "asc" },
+] satisfies Prisma.ActivityOrderByWithRelationInput[];
 
-  return map;
-}
+type ActivityRecord = Prisma.ActivityGetPayload<{
+  select: typeof ACTIVITY_SELECT;
+}>;
 
-function groupEntityIds(items: tActivityItem[]): EntityIdGroup[] {
-  const buckets: Record<ActivityEntityType, Set<string>> = {
-    COURSE: new Set(),
-    CHAPTER: new Set(),
-    LESSON: new Set(),
-    QUIZ: new Set(),
-    REVIEW: new Set(),
-    CONTACT_MESSAGE: new Set(),
-    CATEGORY: new Set(),
-    USER: new Set(),
-  };
-
-  for (const item of items) {
-    if (item.entityId) buckets[item.entityType].add(item.entityId);
-  }
-
-  return (Object.keys(buckets) as ActivityEntityType[]).flatMap((type) => {
-    const ids = Array.from(buckets[type]);
-    return ids.length > 0 ? [{ type, ids }] : [];
-  });
-}
-
-export async function adminGetActivities(
-  query: ActivityQuery = {},
-): Promise<tActivityPage> {
-  const { isDemo } = await requireAdminView();
-
-  const take = Math.min(Math.max(query.take ?? DEFAULT_TAKE, 1), 100);
-  const where: Prisma.ActivityWhereInput = {
+function buildWhere(
+  query: ActivityQuery,
+  isDemo: boolean,
+): Prisma.ActivityWhereInput {
+  return {
     AND: isDemo ? VISIBLE_TO_DEMO : undefined,
     actorId: query.actorId || undefined,
     action: query.action || undefined,
@@ -151,52 +107,82 @@ export async function adminGetActivities(
       ...(query.to ? { lte: query.to } : {}),
     },
   };
+}
 
-  const rows = await prisma.activity.findMany({
-    where,
-    orderBy: { createdAt: "desc" },
-    take: take + 1,
-    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-    select: {
-      id: true,
-      createdAt: true,
-      actorType: true,
-      actorId: true,
-      actorNameSnapshot: true,
-      action: true,
-      entityType: true,
-      entityId: true,
-      entityLabel: true,
-      metadata: true,
-      actor: { select: { name: true, image: true } },
-    },
-  });
+/** Ids of the things these records are about that still exist. */
+async function findExistingEntityIds(
+  records: ActivityRecord[],
+): Promise<Set<string>> {
+  const idsByType = new Map<ActivityEntityType, Set<string>>();
+  for (const { entityType, entityId } of records) {
+    if (!entityId) continue;
+    const ids = idsByType.get(entityType) ?? new Set();
+    idsByType.set(entityType, ids.add(entityId));
+  }
 
-  const hasMore = rows.length > take;
-  const items = (hasMore ? rows.slice(0, take) : rows).map<tActivityItem>((r) => ({
-    id: r.id,
-    createdAt: r.createdAt,
-    actorType: r.actorType,
-    actorId: r.actorId,
+  const found = await Promise.all(
+    Array.from(idsByType, ([type, ids]) =>
+      ENTITY_TABLE_FETCHERS[type](Array.from(ids)),
+    ),
+  );
+  return new Set(found.flat().map(({ id }) => id));
+}
+
+async function toItems(
+  records: ActivityRecord[],
+  isDemo: boolean,
+): Promise<tActivityItem[]> {
+  const existing = await findExistingEntityIds(records);
+
+  return records.map(({ actor, actorNameSnapshot, ...record }) => ({
+    ...record,
     actorName:
-      isDemo && r.actorType === "ADMIN"
+      isDemo && record.actorType === "ADMIN"
         ? HIDDEN_ACTOR
-        : (r.actor?.name ?? r.actorNameSnapshot ?? null),
-    actorImage: isDemo ? null : (r.actor?.image ?? null),
-    action: r.action,
-    entityType: r.entityType,
-    entityId: r.entityId,
-    entityLabel: r.entityLabel,
-    metadata: r.metadata,
+        : (actor?.name ?? actorNameSnapshot),
+    actorImage: isDemo ? null : (actor?.image ?? null),
+    isEntityDeleted: !!record.entityId && !existing.has(record.entityId),
   }));
+}
 
-  const liveness = await computeLiveness(groupEntityIds(items));
+export async function adminGetActivities(
+  query: ActivityQuery,
+  pagination: PaginationInput,
+) {
+  const { isDemo } = await requireAdminView();
+  const where = buildWhere(query, isDemo);
 
-  return {
-    items,
-    nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null,
-    liveness,
-  };
+  const page = await findPage(
+    pagination,
+    () => prisma.activity.count({ where }),
+    (range) =>
+      prisma.activity.findMany({
+        where,
+        orderBy: NEWEST_FIRST,
+        ...range,
+        select: ACTIVITY_SELECT,
+      }),
+  );
+
+  return { ...page, items: await toItems(page.items, isDemo) };
+}
+
+/** The newest `limit` entries at once, for the CSV file. */
+export async function adminExportActivities(
+  query: ActivityQuery,
+  limit: number,
+) {
+  const { isDemo } = await requireAdminView();
+
+  return toItems(
+    await prisma.activity.findMany({
+      where: buildWhere(query, isDemo),
+      orderBy: NEWEST_FIRST,
+      take: limit,
+      select: ACTIVITY_SELECT,
+    }),
+    isDemo,
+  );
 }
 
 export async function adminGetActivityFilterOptions(): Promise<tActivityFilterOptions> {

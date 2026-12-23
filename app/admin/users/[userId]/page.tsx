@@ -1,47 +1,39 @@
-import Link from "next/link";
-import { BookOpenIcon } from "lucide-react";
-
 import { adminGetUser } from "@/app/data/admin/admin-get-user";
 import { requireAdminView } from "@/app/data/admin/require-admin";
-import { CourseProgress } from "@/components/general/CourseProgress";
-import { EmptyState } from "@/components/general/EmptyState";
 import { UserAvatar } from "@/components/general/UserAvatar";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { isDemoRole } from "@/lib/demo/roles";
 import { formatDate } from "@/lib/format/date";
 import { formatPrice } from "@/lib/format/price";
+import { readPage, type SearchParams } from "@/lib/list-params";
+import { readListPreferences } from "@/lib/read-list-preferences";
 
 import { UserBadges } from "../_components/UserBadges";
 import { UserActions } from "./_components/UserActions";
+import { UserEnrollments } from "./_components/UserEnrollments";
 
 export const metadata = { title: "User" };
 
 export default async function UserPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ userId: string }>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const { userId } = await params;
+  const [{ userId }, query, { view, pageSize }] = await Promise.all([
+    params,
+    searchParams,
+    readListPreferences("admin"),
+  ]);
   const session = await requireAdminView();
   const user = await adminGetUser(userId);
   const name = user.name || user.email;
   const isSelf = user.id === session.user.id;
 
-  const paidCents = user.enrollments
-    .filter((enrollment) => enrollment.status === "Active")
-    .reduce((sum, enrollment) => sum + enrollment.amount, 0);
   const facts = [
     { label: "Joined", value: formatDate(user.createdAt) },
-    { label: "Paid", value: paidCents ? formatPrice(paidCents) : "$0.00" },
+    { label: "Paid", value: user.paidCents ? formatPrice(user.paidCents) : "$0.00" },
     { label: "Certificates", value: user._count.certificates },
     { label: "Reviews", value: user._count.courseReviews },
     { label: "Comments", value: user._count.lessonComments },
@@ -101,72 +93,12 @@ export default async function UserPage({
         ))}
       </dl>
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight">Enrollments</h2>
-        {user.enrollments.length === 0 ? (
-          <EmptyState
-            icon={BookOpenIcon}
-            title="No enrollments"
-            description="Courses show up here once they enroll."
-          />
-        ) : (
-          <div className="overflow-hidden rounded-xl border">
-            <Table>
-              <TableHeader className="bg-muted/50">
-                <TableRow>
-                  <TableHead className="px-4">Course</TableHead>
-                  <TableHead>Progress</TableHead>
-                  <TableHead className="hidden sm:table-cell">Status</TableHead>
-                  <TableHead className="hidden text-right md:table-cell">
-                    Price
-                  </TableHead>
-                  <TableHead className="hidden px-4 text-right md:table-cell">
-                    Enrolled
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {user.enrollments.map((enrollment) => (
-                  <TableRow key={enrollment.id}>
-                    <TableCell className="max-w-44 px-4 sm:max-w-xs">
-                      <Link
-                        href={`/admin/courses/${enrollment.course.id}/edit`}
-                        className="block truncate font-medium hover:underline"
-                      >
-                        {enrollment.course.title}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <CourseProgress
-                        completed={enrollment.completedCount}
-                        total={enrollment.lessonsCount}
-                        className="w-32 md:w-40"
-                      />
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <Badge
-                        variant={
-                          enrollment.status === "Active"
-                            ? "secondary"
-                            : "outline"
-                        }
-                      >
-                        {enrollment.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="hidden text-right tabular-nums md:table-cell">
-                      {formatPrice(enrollment.amount)}
-                    </TableCell>
-                    <TableCell className="hidden px-4 text-right text-muted-foreground md:table-cell">
-                      {formatDate(enrollment.createdAt)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </section>
+      <UserEnrollments
+        userId={user.id}
+        page={readPage(query)}
+        view={view}
+        pageSize={pageSize}
+      />
     </div>
   );
 }

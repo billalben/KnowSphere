@@ -27,8 +27,11 @@ export interface ListFilter {
 }
 
 interface ListToolbarProps {
-  searchLabel: string;
+  /** Leave out for lists without a search. */
+  searchLabel?: string;
   filters?: ListFilter[];
+  /** Another URL parameter that a new choice should clear. */
+  dependentParam?: string;
   /** Which saved view to switch, and what it is now. */
   area: ListArea;
   view: ListView;
@@ -41,6 +44,7 @@ const textParam = parseAsString.withDefault("");
 export function ListToolbar({
   searchLabel,
   filters = [],
+  dependentParam,
   area,
   view,
 }: ListToolbarProps) {
@@ -57,7 +61,15 @@ export function ListToolbar({
   );
   const options = { shallow: false, startTransition } as const;
   const [values, setValues] = useQueryStates(textParams, options);
-  const [, setPage] = useQueryStates({ page: parseAsInteger }, options);
+  // A new search starts on its first page.
+  const resetParams = useMemo(
+    () => ({
+      page: parseAsInteger,
+      ...(dependentParam ? { [dependentParam]: parseAsString } : {}),
+    }),
+    [dependentParam],
+  );
+  const [, setResetParams] = useQueryStates(resetParams, options);
 
   const query = values.q ?? "";
   const hasFilters = Object.values(values).some(Boolean);
@@ -67,30 +79,31 @@ export function ListToolbar({
       { [name]: value || null },
       name === "q" && value ? { limitUrlUpdates: debounce(300) } : undefined,
     );
-    // A new search starts on its first page.
-    setPage(
-      { page: null },
+    setResetParams(
+      null,
       name === "q" && value ? { limitUrlUpdates: debounce(300) } : undefined,
     );
   }
 
   return (
     <div className="flex flex-wrap items-center gap-2" aria-busy={isLoading}>
-      <div className="relative w-full sm:w-72">
-        {isLoading ? (
-          <Loader2Icon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 animate-spin text-primary" />
-        ) : (
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        )}
-        <Input
-          type="search"
-          value={query}
-          onChange={(event) => change("q", event.target.value)}
-          placeholder={searchLabel}
-          aria-label={searchLabel}
-          className="pl-9"
-        />
-      </div>
+      {searchLabel ? (
+        <div className="relative w-full sm:w-72">
+          {isLoading ? (
+            <Loader2Icon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 animate-spin text-primary" />
+          ) : (
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          )}
+          <Input
+            type="search"
+            value={query}
+            onChange={(event) => change("q", event.target.value)}
+            placeholder={searchLabel}
+            aria-label={searchLabel}
+            className="pl-9"
+          />
+        </div>
+      ) : null}
 
       {filters.map((filter) => (
         <Select
@@ -101,7 +114,7 @@ export function ListToolbar({
           }
         >
           <SelectTrigger
-            className="min-w-0 flex-1 sm:w-40 sm:flex-none"
+            className="min-w-28 flex-1 sm:w-40 sm:flex-none"
             aria-label={filter.label}
           >
             <SelectValue>
@@ -127,7 +140,7 @@ export function ListToolbar({
           variant="ghost"
           onClick={() => {
             setValues(null);
-            setPage(null);
+            setResetParams(null);
           }}
         >
           <XIcon />
