@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import z from "zod";
 
-import { requireAdmin } from "@/app/data/admin/require-admin";
+import { getAdminSession } from "@/app/data/admin/require-admin";
 import { discardUploads } from "@/lib/s3/discard-upload";
 import arcjet, { detectBot, fixedWindow } from "@/lib/arcjet";
 import { request } from "@arcjet/next";
@@ -26,7 +26,10 @@ const aj = arcjet
   );
 
 export async function POST(req: Request) {
-  const session = await requireAdmin();
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   try {
     const decision = await aj.protect(await request(), {

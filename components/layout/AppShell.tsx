@@ -10,11 +10,13 @@ interface AppShellProps {
   nav: SidebarNav;
   /** Header text on pages that aren't in the sidebar. */
   title: string;
+  /** Shown under the header on every page. */
+  banner?: ReactNode;
   children: ReactNode;
 }
 
 /** Sidebar, header and scroll area shared by the admin and learner areas. */
-export function AppShell({ nav, title, children }: AppShellProps) {
+export function AppShell({ nav, title, banner, children }: AppShellProps) {
   return (
     <SidebarProvider
       className="h-svh overflow-hidden"
@@ -29,6 +31,7 @@ export function AppShell({ nav, title, children }: AppShellProps) {
 
       <SidebarInset className="min-h-0 overflow-hidden">
         <AppHeader nav={nav} title={title} />
+        {banner}
 
         <div className="flex min-h-0 flex-1 flex-col space-y-4 overflow-y-auto p-4 *:shrink-0 md:space-y-6 lg:py-6">
           {children}

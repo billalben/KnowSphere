@@ -77,6 +77,8 @@ export type tActivityActorOption = {
 };
 
 export type tActivityFilterOptions = {
+  /** The export has names in it, so the demo admin can't have it. */
+  canExport: boolean;
   actions: ActivityAction[];
   entityTypes: ActivityEntityType[];
   actors: tActivityActorOption[];

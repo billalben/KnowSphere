@@ -113,7 +113,11 @@ export function Uploader({
         });
 
         if (!response.ok) {
-          throw new Error("Failed to upload file");
+          throw new Error(
+            response.status === 403
+              ? "You can't upload files with this account"
+              : "Failed to upload file",
+          );
         }
 
         const { presignedUrl, key } = await response.json();
@@ -156,7 +160,9 @@ export function Uploader({
         });
       } catch (error) {
         console.error(error);
-        toast.error("Failed to upload file");
+        toast.error(
+          error instanceof Error ? error.message : "Failed to upload file",
+        );
 
         setFileState((prev) => {
           if (prev.objectUrl && !prev.objectUrl.startsWith("http")) {

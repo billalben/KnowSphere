@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { requireAdminView } from "@/app/data/admin/require-admin";
 import prisma from "@/lib/prisma";
 
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -13,6 +14,7 @@ export const metadata = {
 };
 
 export default async function CategoriesPage() {
+  await requireAdminView();
   const count = await prisma.category.count();
   const remaining = Math.max(MAX_CATEGORIES - count, 0);
 

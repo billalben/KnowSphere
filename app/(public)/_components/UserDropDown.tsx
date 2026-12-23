@@ -14,6 +14,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { LandPlotIcon, LayoutDashboardIcon, LogOutIcon, ShieldIcon } from "lucide-react";
 import Link from "next/link";
 
+import { canViewAdmin } from "@/lib/demo/roles";
+
 interface UserDropDownProps {
   name?: string;
   email?: string;
@@ -29,7 +31,7 @@ export function UserDropDown({
   role,
   onLogout,
 }: UserDropDownProps) {
-  const isAdmin = role === "admin";
+  const isAdmin = canViewAdmin(role);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

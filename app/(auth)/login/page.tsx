@@ -1,5 +1,7 @@
 import { auth } from "@/lib/auth";
 import { safeRedirect } from "@/lib/safe-redirect";
+import { env } from "@/lib/env";
+import { DemoLogin } from "./_components/DemoLogin";
 import { LoginForm } from "./_components/LoginForm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -20,5 +22,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     return redirect(redirectTo);
   }
 
-  return <LoginForm redirectTo={redirectTo} errorCode={error} />;
+  return (
+    <div className="space-y-4">
+      {env.DEMO_MODE ? <DemoLogin /> : null}
+      <LoginForm redirectTo={redirectTo} errorCode={error} />
+    </div>
+  );
 }

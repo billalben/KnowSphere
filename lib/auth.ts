@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { emailOTP } from "better-auth/plugins";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import prisma from "./prisma";
+import { demoAccess } from "./demo/auth-plugin";
 import { env } from "./env";
 import { resend } from "./resend";
 import { admin } from "better-auth/plugins";
@@ -45,6 +46,7 @@ export const auth = betterAuth({
       bannedUserMessage:
         "This account is suspended. Contact us if you think that's a mistake.",
     }),
+    demoAccess(),
     emailOTP({
       async sendVerificationOTP({ email, otp }) {
         try {

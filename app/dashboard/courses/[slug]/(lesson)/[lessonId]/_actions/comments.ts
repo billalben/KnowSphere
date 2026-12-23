@@ -6,7 +6,7 @@ import { z } from "zod";
 import { createActionGuard } from "@/lib/action-guard";
 import prisma from "@/lib/prisma";
 import { errorResponse, successResponse } from "@/lib/responses";
-import { requireUser } from "@/app/data/user/require-user";
+import { requireFullAccount } from "@/app/data/user/require-full-account";
 import { type tLessonCommentView } from "@/types/comments";
 import { type tApiResponse } from "@/types/api";
 
@@ -33,7 +33,7 @@ export async function createCommentAction({
   lessonId: string;
   content: string;
 }): Promise<tApiResponse<tLessonCommentView | null>> {
-  const session = await requireUser();
+  const session = await requireFullAccount();
 
   try {
     if (await isBlocked(session.user.id)) {
@@ -95,7 +95,7 @@ export async function createReplyAction({
   commentId: string;
   content: string;
 }): Promise<tApiResponse<tLessonCommentView | null>> {
-  const session = await requireUser();
+  const session = await requireFullAccount();
 
   try {
     if (await isBlocked(session.user.id)) {
@@ -166,7 +166,7 @@ export async function editCommentAction({
   commentId: string;
   content: string;
 }): Promise<tApiResponse<tLessonCommentView | null>> {
-  const session = await requireUser();
+  const session = await requireFullAccount();
 
   try {
     const parsed = contentSchema.safeParse({ content });
@@ -222,7 +222,7 @@ export async function deleteCommentAction({
 }: {
   commentId: string;
 }): Promise<tApiResponse<null>> {
-  const session = await requireUser();
+  const session = await requireFullAccount();
 
   try {
     const comment = await prisma.lessonComment.findUnique({
@@ -270,7 +270,7 @@ export async function toggleCommentLikeAction({
 }: {
   commentId: string;
 }): Promise<tApiResponse<{ likeCount: number; likedByMe: boolean } | null>> {
-  const session = await requireUser();
+  const session = await requireFullAccount();
 
   try {
     if (await isBlocked(session.user.id)) {

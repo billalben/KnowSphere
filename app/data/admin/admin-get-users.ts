@@ -1,9 +1,10 @@
 import "server-only";
 
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { DEMO_EMAIL_DOMAIN } from "@/lib/constants/demo";
 import prisma from "@/lib/prisma";
 
-import { requireAdmin } from "./require-admin";
+import { requireAdminView } from "./require-admin";
 
 const PAGE_SIZE = 20;
 
@@ -15,9 +16,11 @@ interface UserQuery {
 }
 
 export async function adminGetUsers({ q, role, status, page = 1 }: UserQuery) {
-  await requireAdmin();
+  const { isDemo } = await requireAdminView();
 
   const conditions: Prisma.UserWhereInput[] = [];
+  // Real people stay private: the demo only sees the fictional ones.
+  if (isDemo) conditions.push({ email: { endsWith: `@${DEMO_EMAIL_DOMAIN}` } });
   if (q) {
     conditions.push({
       OR: [

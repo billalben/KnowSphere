@@ -163,14 +163,16 @@ export function ActivityFilters({
           </Button>
         )}
 
-        <Button
-          variant="outline"
-          size="sm"
-          render={<a href={exportHref} />}
-          nativeButton={false}
-        >
-          Export CSV
-        </Button>
+        {filterOptions.canExport ? (
+          <Button
+            variant="outline"
+            size="sm"
+            render={<a href={exportHref} />}
+            nativeButton={false}
+          >
+            Export CSV
+          </Button>
+        ) : null}
       </div>
 
       {entityFilterContext ? (

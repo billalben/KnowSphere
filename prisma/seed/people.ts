@@ -1,6 +1,4 @@
-// Everyone here is fictional. `.example` addresses can never receive mail.
-export const DEMO_EMAIL_DOMAIN = "demo.knowsphere.example";
-
+// Everyone here is fictional.
 export const INSTRUCTORS = [
   "Nadia Benali",
   "Tomas Lindqvist",

@@ -9,7 +9,7 @@ import prisma from "@/lib/prisma";
 import { errorResponse, successResponse } from "@/lib/responses";
 import { type tApiResponse } from "@/types/api";
 import { type tCourseReviewView } from "@/types/course-reviews";
-import { requireUser } from "@/app/data/user/require-user";
+import { requireFullAccount } from "@/app/data/user/require-full-account";
 
 const isBlocked = createActionGuard({ max: 5 });
 
@@ -86,7 +86,7 @@ export async function submitReviewAction({
   rating: number;
   comment: string;
 }): Promise<tApiResponse<tCourseReviewView | null>> {
-  const session = await requireUser();
+  const session = await requireFullAccount();
 
   try {
     if (await isBlocked(session.user.id)) {
@@ -181,7 +181,7 @@ export async function editReviewAction({
   rating: number;
   comment: string;
 }): Promise<tApiResponse<tCourseReviewView | null>> {
-  const session = await requireUser();
+  const session = await requireFullAccount();
 
   try {
     const parsed = editSchema.safeParse({ reviewId, rating, comment });

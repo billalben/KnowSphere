@@ -80,6 +80,8 @@ export async function reorderLessons({
   lessons,
   chapterId,
 }: iReorderLessonsProps) {
+  await requireAdmin();
+
   try {
     if (!lessons || lessons.length === 0) {
       return errorResponse("No lessons provided", null);
@@ -88,8 +90,6 @@ export async function reorderLessons({
     if (!chapterId) {
       return errorResponse("Chapter ID is required", null);
     }
-
-    await requireAdmin();
 
     const chapter = await prisma.courseChapter.findUnique({
       where: { id: chapterId },

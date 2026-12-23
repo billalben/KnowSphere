@@ -5,6 +5,8 @@ import { z } from "zod";
 import { createActionGuard } from "@/lib/action-guard";
 import ip from "@arcjet/ip";
 import { request } from "@arcjet/next";
+import { DEMO_RESTRICTED_MESSAGE } from "@/lib/constants/demo";
+import { isDemoRole } from "@/lib/demo/roles";
 import prisma from "@/lib/prisma";
 import { errorResponse, successResponse } from "@/lib/responses";
 
@@ -33,6 +35,10 @@ export async function submitContactMessage(values: unknown) {
     // shared rate-limit bucket.
     const fingerprint =
       session?.user?.id ?? (ip({ headers: req.headers ?? {} }) || "127.0.0.1");
+
+    if (isDemoRole(session?.user.role)) {
+      return errorResponse(DEMO_RESTRICTED_MESSAGE, null);
+    }
 
     if (await isBlocked(fingerprint)) {
       return errorResponse("Too many requests. Please try again later.", null);

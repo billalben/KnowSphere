@@ -2,12 +2,13 @@ import "server-only";
 
 import { notFound } from "next/navigation";
 
+import { DEMO_EMAIL_DOMAIN } from "@/lib/constants/demo";
 import prisma from "@/lib/prisma";
 
-import { requireAdmin } from "./require-admin";
+import { requireAdminView } from "./require-admin";
 
 export async function adminGetUser(userId: string) {
-  await requireAdmin();
+  const { isDemo } = await requireAdminView();
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -59,6 +60,8 @@ export async function adminGetUser(userId: string) {
   });
 
   if (!user) notFound();
+  // Real people stay private: the demo only sees the fictional ones.
+  if (isDemo && !user.email.endsWith(`@${DEMO_EMAIL_DOMAIN}`)) notFound();
 
   const { enrollment, ...details } = user;
 

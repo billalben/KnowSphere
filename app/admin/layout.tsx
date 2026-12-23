@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-import { requireAdmin } from "@/app/data/admin/require-admin";
+import { requireAdminView } from "@/app/data/admin/require-admin";
+import { DemoBanner } from "@/components/demo/DemoBanner";
 import { AppShell } from "@/components/layout/AppShell";
 
 import { adminNav } from "./_components/admin-nav";
@@ -10,10 +11,14 @@ export default async function AdminLayout({
 }: {
   children: ReactNode;
 }) {
-  await requireAdmin();
+  const { user, isDemo } = await requireAdminView();
 
   return (
-    <AppShell nav={adminNav} title="Admin Dashboard">
+    <AppShell
+      nav={adminNav}
+      title="Admin Dashboard"
+      banner={isDemo && user.role ? <DemoBanner role={user.role} /> : null}
+    >
       {children}
     </AppShell>
   );

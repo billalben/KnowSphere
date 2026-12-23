@@ -1,7 +1,7 @@
 import "server-only";
 
 import prisma from "@/lib/prisma";
-import { requireAdmin } from "./require-admin";
+import { requireAdminView } from "./require-admin";
 
 type TAdminGetLessonQuizProps = {
   lessonId: string;
@@ -10,7 +10,7 @@ type TAdminGetLessonQuizProps = {
 export async function adminGetLessonQuiz({
   lessonId,
 }: TAdminGetLessonQuizProps) {
-  await requireAdmin();
+  await requireAdminView();
 
   const quiz = await prisma.quiz.findUnique({
     where: { lessonId },

@@ -1,8 +1,10 @@
 import "server-only";
 
+import ip from "@arcjet/ip";
 import { request } from "@arcjet/next";
 
 import arcjet, { detectBot, fixedWindow } from "@/lib/arcjet";
+import { DEMO_ACCOUNTS } from "@/lib/demo/accounts";
 
 interface ActionGuardOptions {
   /** Allowed calls per minute for one caller. */
@@ -30,7 +32,16 @@ export function createActionGuard({
     : limited;
 
   return async function isBlocked(fingerprint: string): Promise<boolean> {
-    const decision = await aj.protect(await request(), { fingerprint });
+    const req = await request();
+    // Visitors share the demo accounts, so tell them apart by address.
+    const isShared = Object.values(DEMO_ACCOUNTS).some(
+      ({ id }) => id === fingerprint,
+    );
+    const decision = await aj.protect(req, {
+      fingerprint: isShared
+        ? `${fingerprint}:${ip({ headers: req.headers ?? {} }) || "127.0.0.1"}`
+        : fingerprint,
+    });
     return decision.isDenied();
   };
 }

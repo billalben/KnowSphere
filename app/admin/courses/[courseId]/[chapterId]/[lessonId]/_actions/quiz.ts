@@ -177,6 +177,8 @@ export async function reorderQuizQuestions({
   lessonId,
   questions,
 }: iReorderQuizQuestionsProps) {
+  await requireAdmin();
+
   try {
     const parsed = reorderQuizQuestionsSchema.safeParse({
       lessonId,
@@ -186,8 +188,6 @@ export async function reorderQuizQuestions({
     if (!parsed.success) {
       return errorResponse("Invalid data", z.treeifyError(parsed.error));
     }
-
-    await requireAdmin();
 
     const ctx = await findLessonContext(lessonId);
     if (!ctx) {

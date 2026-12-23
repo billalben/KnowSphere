@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { requireAdminView } from "@/app/data/admin/require-admin";
 import prisma from "@/lib/prisma";
 
 import { CategoryForm } from "../../_components/CategoryForm";
@@ -15,6 +16,7 @@ import { CategoryForm } from "../../_components/CategoryForm";
 type Params = Promise<{ id: string }>;
 
 export default async function EditCategoryPage({ params }: { params: Params }) {
+  await requireAdminView();
   const { id } = await params;
   const category = await prisma.category.findUnique({
     where: { id },

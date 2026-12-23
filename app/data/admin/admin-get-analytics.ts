@@ -3,7 +3,7 @@ import "server-only";
 import type { AnalyticsRange } from "@/lib/analytics-range";
 import prisma from "@/lib/prisma";
 import { getDownloadUrls } from "@/lib/s3/get-download-url";
-import { requireAdmin } from "./require-admin";
+import { requireAdminView } from "./require-admin";
 
 export type tAnalyticsPoint = {
   /** YYYY-MM-DD, in UTC. */
@@ -42,7 +42,7 @@ function buildMetric(rows: DayRow[], days: string[]): tAnalyticsMetric {
 }
 
 export async function adminGetAnalytics(range: AnalyticsRange) {
-  await requireAdmin();
+  await requireAdminView();
 
   const today = new Date(`${isoDay(new Date())}T00:00:00.000Z`).getTime();
   // Both periods include their first day; the current one ends today.

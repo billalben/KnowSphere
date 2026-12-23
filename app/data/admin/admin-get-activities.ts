@@ -8,7 +8,7 @@ import {
   type tActivityFilterOptions,
   type tActivityItem,
 } from "./activity-types";
-import { requireAdmin } from "./require-admin";
+import { requireAdminView } from "./require-admin";
 
 export type {
   tActivityItem,
@@ -90,6 +90,12 @@ const ENTITY_TABLE_FETCHERS: Record<ActivityEntityType, EntityIdFetcher> = {
     }),
 };
 
+/** These entries carry the names of real people. */
+const VISIBLE_TO_DEMO: Prisma.ActivityWhereInput = {
+  entityType: { notIn: ["USER", "CONTACT_MESSAGE"] },
+};
+const HIDDEN_ACTOR = "Admin";
+
 async function computeLiveness(
   groups: EntityIdGroup[],
 ): Promise<LivenessByType> {
@@ -131,10 +137,11 @@ function groupEntityIds(items: tActivityItem[]): EntityIdGroup[] {
 export async function adminGetActivities(
   query: ActivityQuery = {},
 ): Promise<tActivityPage> {
-  await requireAdmin();
+  const { isDemo } = await requireAdminView();
 
   const take = Math.min(Math.max(query.take ?? DEFAULT_TAKE, 1), 100);
   const where: Prisma.ActivityWhereInput = {
+    AND: isDemo ? VISIBLE_TO_DEMO : undefined,
     actorId: query.actorId || undefined,
     action: query.action || undefined,
     entityType: query.entityType || undefined,
@@ -171,8 +178,11 @@ export async function adminGetActivities(
     createdAt: r.createdAt,
     actorType: r.actorType,
     actorId: r.actorId,
-    actorName: r.actor?.name ?? r.actorNameSnapshot ?? null,
-    actorImage: r.actor?.image ?? null,
+    actorName:
+      isDemo && r.actorType === "ADMIN"
+        ? HIDDEN_ACTOR
+        : (r.actor?.name ?? r.actorNameSnapshot ?? null),
+    actorImage: isDemo ? null : (r.actor?.image ?? null),
     action: r.action,
     entityType: r.entityType,
     entityId: r.entityId,
@@ -190,15 +200,17 @@ export async function adminGetActivities(
 }
 
 export async function adminGetActivityFilterOptions(): Promise<tActivityFilterOptions> {
-  await requireAdmin();
+  const { isDemo } = await requireAdminView();
 
   const [actions, entityTypes, actors] = await Promise.all([
     prisma.activity.findMany({
+      where: isDemo ? VISIBLE_TO_DEMO : undefined,
       distinct: ["action"],
       select: { action: true },
       orderBy: { action: "asc" },
     }),
     prisma.activity.findMany({
+      where: isDemo ? VISIBLE_TO_DEMO : undefined,
       distinct: ["entityType"],
       select: { entityType: true },
       orderBy: { entityType: "asc" },
@@ -212,7 +224,10 @@ export async function adminGetActivityFilterOptions(): Promise<tActivityFilterOp
 
   return {
     actions: actions.map((a) => a.action),
+    canExport: !isDemo,
     entityTypes: entityTypes.map((e) => e.entityType),
-    actors,
+    actors: isDemo
+      ? actors.map(({ id }) => ({ id, name: HIDDEN_ACTOR }))
+      : actors,
   };
 }

@@ -6,7 +6,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { S3Client } from "@/lib/s3/client";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import arcjet, { detectBot, fixedWindow } from "@/lib/arcjet";
-import { requireAdmin } from "@/app/data/admin/require-admin";
+import { getAdminSession } from "@/app/data/admin/require-admin";
 import prisma from "@/lib/prisma";
 
 export const fileUploadSchema = z.object({
@@ -60,7 +60,10 @@ const aj = arcjet
   );
 
 export async function POST(request: Request) {
-  const session = await requireAdmin();
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   try {
     const decision = await aj.protect(request, {

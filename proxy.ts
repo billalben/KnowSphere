@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { canViewAdmin } from "@/lib/demo/roles";
 
 export async function proxy(request: NextRequest) {
   const session = await auth.api.getSession({
@@ -13,9 +14,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // requireAdmin() inside the admin layout is the authoritative gate; this is
+  // requireAdminView() inside the admin layout is the authoritative gate; this is
   // just a cleaner redirect for signed-in non-admins.
-  if (session.user.role !== "admin") {
+  if (!canViewAdmin(session.user.role)) {
     return NextResponse.redirect(new URL("/not-admin", request.url));
   }
 

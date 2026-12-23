@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BookOpenIcon } from "lucide-react";
 
 import { adminGetUser } from "@/app/data/admin/admin-get-user";
-import { requireAdmin } from "@/app/data/admin/require-admin";
+import { requireAdminView } from "@/app/data/admin/require-admin";
 import { CourseProgress } from "@/components/general/CourseProgress";
 import { EmptyState } from "@/components/general/EmptyState";
 import { UserAvatar } from "@/components/general/UserAvatar";
@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { isDemoRole } from "@/lib/demo/roles";
 import { formatDate } from "@/lib/format/date";
 import { formatPrice } from "@/lib/format/price";
 
@@ -30,7 +31,7 @@ export default async function UserPage({
   params: Promise<{ userId: string }>;
 }) {
   const { userId } = await params;
-  const session = await requireAdmin();
+  const session = await requireAdminView();
   const user = await adminGetUser(userId);
   const name = user.name || user.email;
   const isSelf = user.id === session.user.id;
@@ -60,6 +61,10 @@ export default async function UserPage({
         actions={
           isSelf ? (
             <p className="text-sm text-muted-foreground">This is you</p>
+          ) : isDemoRole(user.role) ? (
+            <p className="text-sm text-muted-foreground">
+              Shared demo account, can&apos;t be changed
+            </p>
           ) : (
             <UserActions
               userId={user.id}

@@ -7,7 +7,7 @@ import { createActionGuard } from "@/lib/action-guard";
 import prisma from "@/lib/prisma";
 import { errorResponse, successResponse } from "@/lib/responses";
 import { type tApiResponse } from "@/types/api";
-import { requireUser } from "@/app/data/user/require-user";
+import { requireLearner } from "@/app/data/user/require-full-account";
 
 const isBlocked = createActionGuard({ max: 20 });
 
@@ -16,7 +16,7 @@ export async function addToWishlistAction({
 }: {
   courseId: string;
 }): Promise<tApiResponse<{ courseId: string } | null>> {
-  const session = await requireUser();
+  const session = await requireLearner();
 
   try {
     if (await isBlocked(session.user.id)) {
@@ -65,7 +65,7 @@ export async function removeFromWishlistAction({
 }: {
   courseId: string;
 }): Promise<tApiResponse<{ courseId: string } | null>> {
-  const session = await requireUser();
+  const session = await requireLearner();
 
   try {
     if (await isBlocked(session.user.id)) {

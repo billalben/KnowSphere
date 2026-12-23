@@ -69,6 +69,8 @@ export async function reorderChapters({
   courseId,
   chapters,
 }: iReorderChaptersProps) {
+  await requireAdmin();
+
   try {
     if (!chapters || chapters.length === 0) {
       return errorResponse("No chapters provided", null);
@@ -77,8 +79,6 @@ export async function reorderChapters({
     if (!courseId) {
       return errorResponse("Course ID is required", null);
     }
-
-    await requireAdmin();
 
     const existingChapters = await prisma.courseChapter.findMany({
       where: { courseId },

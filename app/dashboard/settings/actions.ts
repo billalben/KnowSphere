@@ -6,7 +6,7 @@ import { createActionGuard } from "@/lib/action-guard";
 import prisma from "@/lib/prisma";
 import { errorResponse, successResponse } from "@/lib/responses";
 import { type tApiResponse } from "@/types/api";
-import { requireUser } from "@/app/data/user/require-user";
+import { requireFullAccount } from "@/app/data/user/require-full-account";
 
 const isBlocked = createActionGuard({ max: 20 });
 
@@ -15,7 +15,7 @@ export async function updateCertificateVisibilityAction({
 }: {
   showCertificatesPublicly: boolean;
 }): Promise<tApiResponse<null>> {
-  const session = await requireUser();
+  const session = await requireFullAccount();
 
   try {
     if (await isBlocked(session.user.id)) {

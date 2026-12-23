@@ -1,7 +1,8 @@
 "use server";
 
-import { requireUser } from "@/app/data/user/require-user";
+import { requireLearner } from "@/app/data/user/require-full-account";
 import { createActionGuard } from "@/lib/action-guard";
+import { isDemoRole } from "@/lib/demo/roles";
 import { env } from "@/lib/env";
 import prisma from "@/lib/prisma";
 import { errorResponse, successResponse } from "@/lib/responses";
@@ -23,7 +24,7 @@ type EnrollData = {
 export async function enrollInCourseAction({
   courseId,
 }: TEnrollInCourseAction): Promise<tApiResponse<EnrollData | null>> {
-  const session = await requireUser();
+  const session = await requireLearner();
 
   try {
     if (await isBlocked(session.user.id)) {
@@ -49,6 +50,13 @@ export async function enrollInCourseAction({
     }
 
     const isFree = course.priceCents === 0;
+
+    if (!isFree && isDemoRole(session.user.role)) {
+      return errorResponse(
+        "The demo account can't buy courses. Try a free one.",
+        null,
+      );
+    }
 
     const { stripePriceId } = course;
 

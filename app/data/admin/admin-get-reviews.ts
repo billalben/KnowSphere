@@ -3,7 +3,7 @@ import "server-only";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import prisma from "@/lib/prisma";
 
-import { requireAdmin } from "./require-admin";
+import { requireAdminView } from "./require-admin";
 
 const PAGE_SIZE = 20;
 
@@ -14,7 +14,7 @@ interface ReviewQuery {
 }
 
 export async function adminGetReviews({ q, rating, page = 1 }: ReviewQuery) {
-  await requireAdmin();
+  await requireAdminView();
 
   const contains = { contains: q, mode: "insensitive" } as const;
   const where: Prisma.CourseReviewWhereInput = {

@@ -8,6 +8,7 @@ import { requireAdmin } from "@/app/data/admin/require-admin";
 import { createActionGuard } from "@/lib/action-guard";
 import { safeAdminLog } from "@/lib/activity/admin-log";
 import { auth } from "@/lib/auth";
+import { isDemoRole } from "@/lib/demo/roles";
 import prisma from "@/lib/prisma";
 import { errorResponse, successResponse } from "@/lib/responses";
 import type { tApiResponse } from "@/types/api";
@@ -61,6 +62,9 @@ export async function setUserRoleAction(
 
     const target = await findTarget(userId);
     if (!target) return errorResponse("User not found", null);
+    if (isDemoRole(target.role)) {
+      return errorResponse("The demo accounts can't be changed", null);
+    }
     const from = target.role ?? "user";
     if (from === role) return errorResponse("They already have that role", null);
     if (role === "admin" && target.banned) {
@@ -132,6 +136,9 @@ export async function banUserAction(
 
     const target = await findTarget(userId);
     if (!target) return errorResponse("User not found", null);
+    if (isDemoRole(target.role)) {
+      return errorResponse("The demo accounts can't be changed", null);
+    }
     if (target.role === "admin") {
       return errorResponse("Remove their admin role before banning them", null);
     }
@@ -175,6 +182,9 @@ export async function unbanUserAction({
 
     const target = await findTarget(String(userId));
     if (!target) return errorResponse("User not found", null);
+    if (isDemoRole(target.role)) {
+      return errorResponse("The demo accounts can't be changed", null);
+    }
     if (!target.banned) return errorResponse("They aren't banned", null);
 
     await auth.api.unbanUser({

@@ -19,14 +19,13 @@ import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { PrismaPg } from "@prisma/adapter-pg";
 import Stripe from "stripe";
 
-import { DEMO_ASSET_PREFIX } from "../lib/constants/demo";
+import { DEMO_ASSET_PREFIX, DEMO_EMAIL_DOMAIN } from "../lib/constants/demo";
 import { formatSlug } from "../lib/format/slug";
 import { Prisma, PrismaClient } from "../lib/generated/prisma/client";
 import { COURSES } from "./seed/courses";
 import {
   COMMENTS,
   CONTACT_MESSAGES,
-  DEMO_EMAIL_DOMAIN,
   INSTRUCTORS,
   LEARNERS,
 } from "./seed/people";

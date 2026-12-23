@@ -1,10 +1,10 @@
 import "server-only";
 
 import prisma from "@/lib/prisma";
-import { requireAdmin } from "./require-admin";
+import { requireAdminView } from "./require-admin";
 
 export async function adminGetCategories() {
-  await requireAdmin();
+  await requireAdminView();
 
   const categories = await prisma.category.findMany({
     select: {

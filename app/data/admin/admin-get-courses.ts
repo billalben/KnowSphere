@@ -4,7 +4,7 @@ import { CourseStatus } from "@/lib/generated/prisma/enums";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { getDownloadUrls } from "@/lib/s3/get-download-url";
-import { requireAdmin } from "./require-admin";
+import { requireAdminView } from "./require-admin";
 
 function isCourseStatus(value: string | undefined): value is CourseStatus {
   return !!value && Object.hasOwn(CourseStatus, value);
@@ -19,7 +19,7 @@ interface CourseQuery {
 }
 
 export async function adminGetCourses({ q, status, page = 1 }: CourseQuery) {
-  await requireAdmin();
+  await requireAdminView();
 
   const where: Prisma.CourseWhereInput = {
     ...(q ? { title: { contains: q, mode: "insensitive" } } : {}),
