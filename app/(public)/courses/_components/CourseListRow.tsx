@@ -21,7 +21,7 @@ export function CourseListRow({ course, className }: CourseListRowProps) {
     <Link
       href={`/courses/${course.slug}`}
       className={cn(
-        "group flex flex-col gap-4 overflow-hidden rounded-xl bg-card text-card-foreground border border-border shadow-xs transition-all duration-300 hover:shadow-lg sm:flex-row sm:items-stretch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        "group flex flex-col gap-4 overflow-hidden rounded-xl bg-card text-card-foreground border border-border shadow-xs transition-all duration-300 hover:border-primary/40 hover:shadow-md sm:flex-row sm:items-stretch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         className,
       )}
     >
@@ -29,6 +29,7 @@ export function CourseListRow({ course, className }: CourseListRowProps) {
         <CourseImage
           imageUrl={course.imageUrl}
           alt={course.title}
+          compact
           sizes="(max-width: 640px) 100vw, 240px"
           imageClassName="transition-transform duration-500 group-hover:scale-105"
         />

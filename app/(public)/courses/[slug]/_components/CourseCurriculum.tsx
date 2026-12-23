@@ -37,18 +37,15 @@ function LessonRow({
   index: number;
 }) {
   return (
-    <li className="flex items-start gap-3 rounded-md px-3 py-2.5 transition-colors hover:bg-muted/60">
-      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground tabular-nums">
+    <li className="flex items-center gap-3 rounded-md px-3 py-2.5">
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground tabular-nums">
         {index + 1}
       </span>
-      <div className="flex flex-1 flex-col">
-        <span className="text-sm font-medium leading-snug">{lesson.title}</span>
-        <span className="text-xs text-muted-foreground">
-          Lesson {index + 1}
-        </span>
-      </div>
+      <span className="flex-1 text-sm leading-snug font-medium">
+        {lesson.title}
+      </span>
       <PlayCircleIcon
-        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+        className="size-4 shrink-0 text-muted-foreground"
         aria-hidden
       />
     </li>

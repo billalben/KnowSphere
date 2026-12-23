@@ -47,7 +47,7 @@ export default async function ContactPage() {
         </svg>
 
         <div className="absolute -right-32 top-1/4 size-104 rounded-full bg-primary/15 blur-3xl" />
-        <div className="absolute -left-24 bottom-1/4 size-96 rounded-full bg-purple-500/12 blur-3xl" />
+        <div className="absolute -left-24 bottom-1/4 size-96 rounded-full bg-primary/10 blur-3xl" />
 
         <div className="absolute right-[14%] top-[22%] size-10 -rotate-6 rounded-md border border-foreground/10 bg-background/60 shadow-sm backdrop-blur-sm" />
         <div className="absolute bottom-[26%] left-[12%] size-7 rotate-12 rounded-md border border-foreground/10 bg-background/60 shadow-sm backdrop-blur-sm" />

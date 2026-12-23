@@ -46,8 +46,8 @@ export function CertificateView({
   return (
     <div className="space-y-6">
       {newLessonsAdded ? (
-        <div className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/5 p-4 text-sm">
-          <SparklesIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+        <div className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning/5 p-4 text-sm">
+          <SparklesIcon className="mt-0.5 size-4 shrink-0 text-warning" />
           <p className="text-foreground/90">
             This course has been updated with{" "}
             <span className="font-medium">

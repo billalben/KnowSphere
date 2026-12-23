@@ -60,7 +60,7 @@ export function LikeButton({ commentId, likedByMe, likeCount }: LikeButtonProps)
         <HeartIcon
           className={
             state.likedByMe
-              ? "fill-red-500 text-red-500"
+              ? "fill-destructive text-destructive"
               : "text-muted-foreground"
           }
         />

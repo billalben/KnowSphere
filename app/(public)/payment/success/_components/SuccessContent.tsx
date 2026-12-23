@@ -29,7 +29,7 @@ function getView(result: tCheckoutResult) {
     case "confirmed":
       return {
         icon: CircleCheckBigIcon,
-        iconClassName: "text-emerald-500",
+        iconClassName: "text-success",
         title: "You're all set!",
         description: `You're enrolled in ${result.course.title}, with lifetime access.`,
         primary: {
@@ -41,7 +41,7 @@ function getView(result: tCheckoutResult) {
     case "processing":
       return {
         icon: ClockIcon,
-        iconClassName: "text-amber-500",
+        iconClassName: "text-warning",
         title: "Confirming your payment",
         description: `We're waiting for the payment for ${result.course.title} to be confirmed. This usually takes a few seconds, and the course will appear in your dashboard.`,
         primary: { href: "/dashboard", label: "Go to dashboard" },

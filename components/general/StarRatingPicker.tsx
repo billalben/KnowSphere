@@ -64,7 +64,7 @@ export function StarRatingPicker({
               className={cn(
                 sizeMap[size],
                 active
-                  ? "fill-amber-400 text-amber-400"
+                  ? "fill-rating text-rating"
                   : "text-muted-foreground/40",
               )}
             />

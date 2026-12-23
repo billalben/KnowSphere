@@ -28,8 +28,8 @@ import { entityHref, isEntityDeleted, readMetadata } from "../_lib/metadata";
 
 const TONE_CLASSES: Record<ActivityTone, string> = {
   neutral: "bg-secondary text-secondary-foreground",
-  positive: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  warning: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  positive: "bg-success/10 text-success",
+  warning: "bg-warning/10 text-warning",
   destructive: "bg-destructive/10 text-destructive",
 };
 
@@ -151,7 +151,7 @@ function ArrayChip({
         </span>
       ) : null}
       {added.length > 0 ? (
-        <span className="text-emerald-700 dark:text-emerald-300">
+        <span className="text-success">
           +{formatValue(added)}
         </span>
       ) : null}

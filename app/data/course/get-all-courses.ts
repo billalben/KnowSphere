@@ -32,6 +32,8 @@ export type tCourse = {
 
 export type tCourseSort =
   | "newest"
+  | "popular"
+  | "rating"
   | "price-asc"
   | "price-desc"
   | "duration-asc"
@@ -47,8 +49,11 @@ export type tCourseCatalogPage = {
   hasMore: boolean;
 };
 
+/** Sorted from aggregates, which Prisma can't do in a course query. */
+type tComputedSort = "popular" | "rating";
+
 const ORDER_BY: Record<
-  tCourseSort,
+  Exclude<tCourseSort, tComputedSort>,
   Prisma.CourseOrderByWithRelationInput[]
 > = {
   newest: [{ createdAt: "desc" }, { updatedAt: "desc" }, { id: "desc" }],
@@ -58,14 +63,67 @@ const ORDER_BY: Record<
   "duration-desc": [{ duration: "desc" }, { id: "desc" }],
 };
 
+/** Every matching course id, best first. Ties go to the newest course. */
+async function getRankedCourseIds(
+  where: Prisma.CourseWhereInput,
+  sort: tComputedSort,
+): Promise<string[]> {
+  const [courses, ranked] = await Promise.all([
+    prisma.course.findMany({
+      where,
+      orderBy: ORDER_BY.newest,
+      select: { id: true },
+    }),
+    sort === "popular"
+      ? prisma.enrollment
+          .groupBy({
+            by: ["courseId"],
+            where: { status: "Active", course: where },
+            _count: { _all: true },
+          })
+          .then((rows) =>
+            rows.map((row) => ({
+              id: row.courseId,
+              score: row._count._all,
+              votes: 0,
+            })),
+          )
+      : prisma.courseReview
+          .groupBy({
+            by: ["courseId"],
+            where: { course: where },
+            _avg: { rating: true },
+            _count: { _all: true },
+          })
+          .then((rows) =>
+            rows.map((row) => ({
+              id: row.courseId,
+              score: row._avg.rating ?? 0,
+              votes: row._count._all,
+            })),
+          ),
+  ]);
+
+  const byId = new Map(ranked.map((row) => [row.id, row]));
+  const none = { score: 0, votes: 0 };
+
+  return courses
+    .map(({ id }) => ({ id, ...(byId.get(id) ?? none) }))
+    .sort((a, b) => b.score - a.score || b.votes - a.votes)
+    .map(({ id }) => id);
+}
+
 export async function getCoursesPage({
   q = "",
+  category = "",
   level = "All",
   sort = "newest",
   page = 1,
   pageSize = COURSE_CATALOG_PAGE_SIZE,
 }: {
   q?: string;
+  /** Category slug. Empty means every category. */
+  category?: string;
   level?: tCourseLevelFilter;
   sort?: tCourseSort;
   page?: number;
@@ -87,6 +145,7 @@ export async function getCoursesPage({
     ...(level !== "All"
       ? { level: level.toUpperCase() as tCourseLevel }
       : {}),
+    ...(category ? { categories: { some: { slug: category } } } : {}),
     ...(query
       ? {
           OR: [
@@ -97,13 +156,23 @@ export async function getCoursesPage({
       : {}),
   };
 
-  const [total, rows] = await Promise.all([
+  const rankedPageIds =
+    sort === "popular" || sort === "rating"
+      ? (await getRankedCourseIds(where, sort)).slice(skip, skip + take)
+      : null;
+
+  const pageQuery: Pick<
+    Prisma.CourseFindManyArgs,
+    "where" | "orderBy" | "skip" | "take"
+  > =
+    sort === "popular" || sort === "rating"
+      ? { where: { ...where, id: { in: rankedPageIds ?? [] } } }
+      : { where, orderBy: ORDER_BY[sort] ?? ORDER_BY.newest, skip, take };
+
+  const [total, unorderedRows] = await Promise.all([
     prisma.course.count({ where }),
     prisma.course.findMany({
-      where,
-      orderBy: ORDER_BY[sort] ?? ORDER_BY.newest,
-      skip,
-      take,
+      ...pageQuery,
       select: {
         id: true,
         title: true,
@@ -127,6 +196,11 @@ export async function getCoursesPage({
     }),
   ]);
 
+  const rows = rankedPageIds
+    ? unorderedRows.toSorted(
+        (a, b) => rankedPageIds.indexOf(a.id) - rankedPageIds.indexOf(b.id),
+      )
+    : unorderedRows;
   const courseIds = rows.map((row) => row.id);
 
   const [imageUrls, ratingRows] = await Promise.all([

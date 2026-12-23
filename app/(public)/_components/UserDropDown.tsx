@@ -33,17 +33,19 @@ export function UserDropDown({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={
-          <Avatar>
-            <AvatarImage src={imageUrl || ""} alt={name || "User"} />
-            <AvatarFallback>
-              {name ? name.charAt(0).toUpperCase() : "U"}
-            </AvatarFallback>
-          </Avatar>
-        }
-      />
+        nativeButton
+        aria-label="Account menu"
+        className="flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 lg:size-9"
+      >
+        <Avatar>
+          <AvatarImage src={imageUrl || ""} alt="" />
+          <AvatarFallback>
+            {name ? name.charAt(0).toUpperCase() : "U"}
+          </AvatarFallback>
+        </Avatar>
+      </DropdownMenuTrigger>
 
-      <DropdownMenuContent className="w-56" align="start">
+      <DropdownMenuContent className="w-56" align="end">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col min-w-0">
             <span className="text-foreground truncate text-sm font-medium">

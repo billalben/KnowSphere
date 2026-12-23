@@ -57,14 +57,14 @@ export function CancelContent() {
           <div className="relative flex items-center justify-center">
             <div
               aria-hidden
-              className="absolute size-24 rounded-full bg-amber-500/20 blur-2xl"
+              className="absolute size-24 rounded-full bg-warning/20 blur-2xl"
             />
             <div
               aria-hidden
-              className="absolute size-16 rounded-full border border-amber-500/30"
+              className="absolute size-16 rounded-full border border-warning/30"
             />
             <AlertCircleIcon
-              className="relative size-14 text-amber-500"
+              className="relative size-14 text-warning"
               strokeWidth={2}
               aria-hidden
             />

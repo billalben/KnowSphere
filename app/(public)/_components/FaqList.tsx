@@ -8,7 +8,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
-import { ChevronDownIcon, HelpCircleIcon } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
 
 interface FaqItem {
   id: string;
@@ -64,11 +64,7 @@ function FaqRow({
           "transition-colors hover:bg-muted/30",
         )}
       >
-        <div className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <HelpCircleIcon className="size-4" aria-hidden />
-        </div>
-
-        <span className="flex-1 text-sm font-semibold leading-snug">
+        <span className="flex-1 font-semibold leading-snug">
           {faq.question}
         </span>
 
@@ -82,7 +78,7 @@ function FaqRow({
       </CollapsibleTrigger>
 
       <CollapsibleContent className="overflow-hidden">
-        <div className="border-t border-border px-5 py-4 pl-17 text-sm leading-relaxed text-muted-foreground">
+        <div className="border-t border-border px-5 py-4 leading-relaxed text-muted-foreground">
           {faq.answer}
         </div>
       </CollapsibleContent>
@@ -94,7 +90,7 @@ export function FaqList() {
   const [openId, setOpenId] = useState<string | null>(FAQS[0]?.id ?? null);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-3">
+    <div className="space-y-3">
       {FAQS.map((faq) => (
         <FaqRow
           key={faq.id}

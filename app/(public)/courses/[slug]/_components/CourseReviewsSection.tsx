@@ -85,7 +85,7 @@ export function CourseReviewsSection({
               <span className="text-base font-semibold text-foreground tabular-nums">
                 {initialAvg.toFixed(1)}
               </span>
-              <StarIcon className="size-4 fill-amber-400 text-amber-400" />
+              <StarIcon className="size-4 fill-rating text-rating" />
               <span>·</span>
               <span>
                 {initialCount} {initialCount === 1 ? "review" : "reviews"}

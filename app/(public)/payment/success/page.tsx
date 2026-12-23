@@ -42,7 +42,7 @@ export default async function PaymentSuccessPage({
           <rect width="100%" height="100%" fill="url(#success-dot-grid)" />
         </svg>
 
-        <div className="absolute -right-32 top-1/4 size-104 rounded-full bg-emerald-500/15 blur-3xl" />
+        <div className="absolute -right-32 top-1/4 size-104 rounded-full bg-success/15 blur-3xl" />
         <div className="absolute -left-24 bottom-1/4 size-96 rounded-full bg-primary/15 blur-3xl" />
 
         <div className="absolute right-[14%] top-[22%] size-10 -rotate-6 rounded-md border border-foreground/10 bg-background/60 shadow-sm backdrop-blur-sm" />

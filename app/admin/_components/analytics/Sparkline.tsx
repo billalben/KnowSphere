@@ -18,11 +18,11 @@ export function Sparkline({ data, color, gradientId }: SparklineProps) {
   const config = {
     value: {
       label: "Value",
-      color: `var(--color-${color})`,
+      color: `var(--${color})`,
     },
   } satisfies ChartConfig;
 
-  const stroke = `var(--color-${color})`;
+  const stroke = `var(--${color})`;
 
   return (
     <ChartContainer config={config} className="aspect-auto! h-10 w-full">

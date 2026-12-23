@@ -13,7 +13,7 @@ export function DescriptionSection({ description }: DescriptionSectionProps) {
   return (
     <section className="space-y-4">
       <h2 className="text-xl md:text-2xl font-semibold tracking-tight">
-        Description
+        About this course
       </h2>
       <ExpandableContent>
         <RenderDescription json={parsed} />

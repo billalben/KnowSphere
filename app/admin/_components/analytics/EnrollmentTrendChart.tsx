@@ -25,11 +25,11 @@ interface EnrollmentTrendChartProps {
 const config = {
   enrollments: {
     label: "Enrollments",
-    color: "var(--color-chart-1)",
+    color: "var(--chart-1)",
   },
   revenue: {
     label: "Revenue",
-    color: "var(--color-chart-3)",
+    color: "var(--chart-3)",
   },
 } satisfies ChartConfig;
 
@@ -84,12 +84,12 @@ export function EnrollmentTrendChart({ data }: EnrollmentTrendChartProps) {
               >
                 <stop
                   offset="0%"
-                  stopColor="var(--color-chart-1)"
+                  stopColor="var(--chart-1)"
                   stopOpacity={0.35}
                 />
                 <stop
                   offset="100%"
-                  stopColor="var(--color-chart-1)"
+                  stopColor="var(--chart-1)"
                   stopOpacity={0}
                 />
               </linearGradient>
@@ -102,12 +102,12 @@ export function EnrollmentTrendChart({ data }: EnrollmentTrendChartProps) {
               >
                 <stop
                   offset="0%"
-                  stopColor="var(--color-chart-3)"
+                  stopColor="var(--chart-3)"
                   stopOpacity={0.25}
                 />
                 <stop
                   offset="100%"
-                  stopColor="var(--color-chart-3)"
+                  stopColor="var(--chart-3)"
                   stopOpacity={0}
                 />
               </linearGradient>
@@ -180,7 +180,7 @@ export function EnrollmentTrendChart({ data }: EnrollmentTrendChartProps) {
               yAxisId="left"
               type="monotone"
               dataKey="enrollments"
-              stroke="var(--color-chart-1)"
+              stroke="var(--chart-1)"
               strokeWidth={2}
               fill="url(#enrollment-trend-fill)"
               isAnimationActive={false}
@@ -189,7 +189,7 @@ export function EnrollmentTrendChart({ data }: EnrollmentTrendChartProps) {
               yAxisId="right"
               type="monotone"
               dataKey="revenue"
-              stroke="var(--color-chart-3)"
+              stroke="var(--chart-3)"
               strokeWidth={2}
               fill="url(#revenue-trend-fill)"
               isAnimationActive={false}

@@ -30,7 +30,7 @@ export default function PaymentCancelPage() {
           <rect width="100%" height="100%" fill="url(#cancel-dot-grid)" />
         </svg>
 
-        <div className="absolute -right-32 top-1/4 size-104 rounded-full bg-amber-500/12 blur-3xl" />
+        <div className="absolute -right-32 top-1/4 size-104 rounded-full bg-warning/12 blur-3xl" />
         <div className="absolute -left-24 bottom-1/4 size-96 rounded-full bg-primary/12 blur-3xl" />
 
         <div className="absolute right-[14%] top-[22%] size-10 -rotate-6 rounded-md border border-foreground/10 bg-background/60 shadow-sm backdrop-blur-sm" />

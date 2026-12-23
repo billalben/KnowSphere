@@ -120,7 +120,7 @@ export function QuizPlayer({ quiz }: QuizPlayerProps) {
           className={cn(
             "rounded-md border px-4 py-4 text-sm",
             correctCount === totalQuestions
-              ? "border-green-500/40 bg-green-50 text-green-900 dark:bg-green-950/30 dark:text-green-200"
+              ? "border-success/40 bg-success/10 text-foreground"
               : "border-border bg-muted/40 text-foreground",
           )}
         >
@@ -129,7 +129,7 @@ export function QuizPlayer({ quiz }: QuizPlayerProps) {
             <span
               className={cn(
                 correctCount === totalQuestions
-                  ? "text-green-700 dark:text-green-300"
+                  ? "text-success"
                   : "text-foreground",
               )}
             >
@@ -390,18 +390,18 @@ function AnswerOption({
       className={cn(
         "flex flex-col gap-2 rounded-md border border-border bg-background px-3 py-2",
         showAsCorrect &&
-          "border-green-500/60 bg-green-50/60 dark:bg-green-950/20",
-        showAsWrong && "border-red-500/60 bg-red-50/60 dark:bg-red-950/20",
+          "border-success/60 bg-success/10",
+        showAsWrong && "border-destructive/60 bg-destructive/10",
       )}
     >
       <div className="flex items-start gap-3">
         <div className="flex h-9 items-center">{marker}</div>
         <span className="flex-1 text-sm">{answer.text}</span>
         {revealed && isCorrect === true && (
-          <CheckCircle2Icon className="mt-1 size-5 shrink-0 text-green-600 dark:text-green-400" />
+          <CheckCircle2Icon className="mt-1 size-5 shrink-0 text-success" />
         )}
         {showAsWrong && (
-          <XCircleIcon className="mt-1 size-5 shrink-0 text-red-600 dark:text-red-400" />
+          <XCircleIcon className="mt-1 size-5 shrink-0 text-destructive" />
         )}
       </div>
       {showExplanation && (

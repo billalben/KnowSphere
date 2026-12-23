@@ -1,10 +1,12 @@
 "use client";
 
+import { useTransition } from "react";
 import { useQueryStates, debounce } from "nuqs";
 
 import {
   type tCourseCatalogPage,
 } from "@/app/data/course/get-all-courses";
+import type { tCourseCategory } from "@/app/data/course/get-course-categories";
 import { CourseCard } from "./CourseCard";
 import { CourseListRow } from "./CourseListRow";
 import { useViewMode } from "../_hooks/use-view-mode";
@@ -30,9 +32,9 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import {
   BookOpenIcon,
+  Loader2Icon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  FilterIcon,
   LayoutGridIcon,
   RowsIcon,
   SearchIcon,
@@ -41,7 +43,11 @@ import {
 
 interface CoursesExplorerProps {
   catalog: tCourseCatalogPage;
+  categories: tCourseCategory[];
 }
+
+/** Select items can't have an empty value, so "no category" needs its own. */
+const ALL_TOPICS = "all";
 
 function findLabel<T extends string>(
   options: { value: T; label: string }[],
@@ -50,18 +56,24 @@ function findLabel<T extends string>(
   return options.find((o) => o.value === value)?.label ?? value;
 }
 
-export function CoursesExplorer({ catalog }: CoursesExplorerProps) {
-  const [{ q, level, sort, page }, setParams] = useQueryStates(
+export function CoursesExplorer({ catalog, categories }: CoursesExplorerProps) {
+  const [isLoading, startTransition] = useTransition();
+  const [{ q, category, level, sort, page }, setParams] = useQueryStates(
     coursesSearchParams,
     {
       history: "replace",
       shallow: false,
+      startTransition,
     },
   );
 
   const [view, setView] = useViewMode();
 
-  const hasFilters = q !== "" || level !== "All" || sort !== "newest";
+  const hasFilters = q !== "" || category !== "" || level !== "All";
+  const topicOptions = [
+    { value: ALL_TOPICS, label: "All topics" },
+    ...categories.map(({ slug, name }) => ({ value: slug, label: name })),
+  ];
   const totalPages = Math.max(1, Math.ceil(catalog.total / catalog.pageSize));
   const showingStart =
     catalog.total === 0 ? 0 : (catalog.page - 1) * catalog.pageSize + 1;
@@ -72,6 +84,10 @@ export function CoursesExplorer({ catalog }: CoursesExplorerProps) {
 
   function handleQueryChange(value: string) {
     setParams({ q: value, page: null }, { limitUrlUpdates: debounce(300) });
+  }
+
+  function handleCategoryChange(value: string | null) {
+    setParams({ category: value === ALL_TOPICS ? null : value, page: null });
   }
 
   function handleLevelChange(value: string | null) {
@@ -96,7 +112,7 @@ export function CoursesExplorer({ catalog }: CoursesExplorerProps) {
   }
 
   function resetFilters() {
-    setParams({ q: null, level: null, sort: null, page: null });
+    setParams({ q: null, category: null, level: null, page: null });
   }
 
   function handleViewChange(value: string[]) {
@@ -119,7 +135,7 @@ export function CoursesExplorer({ catalog }: CoursesExplorerProps) {
         <EmptyState
           icon={SearchIcon}
           title="No courses match your filters"
-          description="Try adjusting your search or level filter to see more results."
+          description="Try another topic or level, or a shorter search."
           action={renderClearFiltersAction()}
         />
       );
@@ -127,7 +143,7 @@ export function CoursesExplorer({ catalog }: CoursesExplorerProps) {
 
     if (view === "grid") {
       return (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {catalog.items.map((course) => (
             <CourseCard key={course.id} course={course} />
           ))}
@@ -155,10 +171,14 @@ export function CoursesExplorer({ catalog }: CoursesExplorerProps) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative flex-1 lg:max-w-md">
-          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          {isLoading ? (
+            <Loader2Icon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 animate-spin text-primary" />
+          ) : (
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          )}
           <Input
             value={q}
             onChange={(e) => handleQueryChange(e.target.value)}
@@ -179,18 +199,35 @@ export function CoursesExplorer({ catalog }: CoursesExplorerProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <FilterIcon
-            className={cn(
-              "size-4 transition-colors",
-              hasFilters
-                ? "fill-foreground text-foreground"
-                : "text-muted-foreground",
-            )}
-            aria-hidden
-          />
+          <Select
+            value={category || ALL_TOPICS}
+            onValueChange={handleCategoryChange}
+          >
+            <SelectTrigger
+              className="min-w-0 flex-[1_1_40%] sm:w-48 sm:flex-none"
+              aria-label="Filter by topic"
+            >
+              <SelectValue>
+                {(value) =>
+                  topicOptions.find((option) => option.value === value)
+                    ?.label ?? "Unknown topic"
+                }
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {topicOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
           <Select value={level} onValueChange={handleLevelChange}>
-            <SelectTrigger className="w-40" aria-label="Filter by level">
+            <SelectTrigger
+              className="min-w-0 flex-[1_1_40%] sm:w-36 sm:flex-none"
+              aria-label="Filter by level"
+            >
               <SelectValue>
                 {(value) => findLabel(LEVEL_OPTIONS, value)}
               </SelectValue>
@@ -205,7 +242,10 @@ export function CoursesExplorer({ catalog }: CoursesExplorerProps) {
           </Select>
 
           <Select value={sort} onValueChange={handleSortChange}>
-            <SelectTrigger className="w-56" aria-label="Sort courses">
+            <SelectTrigger
+              className="min-w-0 flex-[1_1_40%] sm:w-52 sm:flex-none"
+              aria-label="Sort courses"
+            >
               <SelectValue>
                 {(value) => findLabel(SORT_OPTIONS, value)}
               </SelectValue>
@@ -236,25 +276,45 @@ export function CoursesExplorer({ catalog }: CoursesExplorerProps) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <p>
-          Showing{" "}
-          <span className="font-medium text-foreground tabular-nums">
-            {showingStart}
-          </span>
-          –
-          <span className="font-medium text-foreground tabular-nums">
-            {showingEnd}
-          </span>{" "}
-          of{" "}
-          <span className="font-medium text-foreground tabular-nums">
-            {catalog.total}
-          </span>{" "}
-          {catalog.total === 1 ? "course" : "courses"}
+      <div className="flex min-h-8 items-center justify-between text-sm text-muted-foreground">
+        <p role="status">
+          {catalog.total === 0 ? (
+            "No courses found"
+          ) : (
+            <>
+              Showing{" "}
+              <span className="font-medium text-foreground tabular-nums">
+                {showingStart}
+              </span>
+              –
+              <span className="font-medium text-foreground tabular-nums">
+                {showingEnd}
+              </span>{" "}
+              of{" "}
+              <span className="font-medium text-foreground tabular-nums">
+                {catalog.total}
+              </span>{" "}
+              {catalog.total === 1 ? "course" : "courses"}
+            </>
+          )}
         </p>
+        {hasFilters ? (
+          <Button variant="ghost" size="sm" onClick={resetFilters}>
+            <XIcon />
+            Clear filters
+          </Button>
+        ) : null}
       </div>
 
-      {renderResults()}
+      <div
+        aria-busy={isLoading}
+        className={cn(
+          "transition-opacity duration-200",
+          isLoading && "pointer-events-none opacity-50",
+        )}
+      >
+        {renderResults()}
+      </div>
 
       {totalPages > 1 ? (
         <div className="flex items-center justify-center gap-3">

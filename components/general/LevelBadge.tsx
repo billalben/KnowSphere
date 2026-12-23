@@ -6,9 +6,9 @@ import type { CourseLevel } from "@/lib/generated/prisma/enums";
 import { cn } from "@/lib/utils";
 
 export const levelStyles: Record<CourseLevel, string> = {
-  BEGINNER: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  INTERMEDIATE: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  ADVANCED: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+  BEGINNER: "bg-success/12 text-success",
+  INTERMEDIATE: "bg-warning/12 text-warning",
+  ADVANCED: "bg-primary/12 text-primary",
 };
 
 interface LevelBadgeProps {

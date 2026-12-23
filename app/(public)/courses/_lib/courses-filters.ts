@@ -1,6 +1,8 @@
 export const LEVELS = ["All", "Beginner", "Intermediate", "Advanced"] as const;
 export const SORTS = [
   "newest",
+  "popular",
+  "rating",
   "price-asc",
   "price-desc",
   "duration-asc",
@@ -14,6 +16,8 @@ export type ViewMode = (typeof VIEWS)[number];
 
 const SORT_LABELS: Record<SortKey, string> = {
   newest: "Newest",
+  popular: "Most popular",
+  rating: "Highest rated",
   "price-asc": "Price: low to high",
   "price-desc": "Price: high to low",
   "duration-asc": "Duration: short to long",
